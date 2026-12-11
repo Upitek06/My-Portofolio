@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- ====== SEO & SHARING (ganti sesuai dirimu) ====== -->
+  <title>Lutfian — Backend Developer</title>
+  <meta name="description" content="Portofolio Lutfian, mahasiswa Informatika yang fokus pada backend development dengan Go dan Python." />
+  <meta name="theme-color" content="#0b0d12" />
+  <meta property="og:title" content="Lutfian — Backend Developer" />
+  <meta property="og:description" content="Portofolio dan proyek backend." />
+  <meta property="og:type" content="website" />
+
+  <!-- Favicon emoji inline: tidak perlu file gambar tambahan -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>" />
+
+  <link rel="stylesheet" href="style.css" />
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Lewati ke konten</a>
+
+  <!-- ====== NAVBAR ====== -->
+  <header class="nav">
+    <a class="logo" href="#top">lutfian<span>.dev</span></a>
+    <nav aria-label="Navigasi utama">
+      <a href="#tentang">Tentang</a>
+      <a href="#skill">Skill</a>
+      <a href="#proyek">Proyek</a>
+      <a href="#perjalanan">Perjalanan</a>
+      <a href="#kontak">Kontak</a>
+    </nav>
+    <button id="theme-toggle" class="icon-btn" aria-label="Ganti tema" title="Ganti tema">◐</button>
+  </header>
+
+  <main id="main">
+    <!-- ====== HERO ====== -->
+    <section class="hero" id="top">
+      <p class="eyebrow reveal">Halo, saya</p>
+      <h1 class="reveal">Lutfian<span class="dot">.</span></h1>
+      <p class="lead reveal">
+        Mahasiswa Informatika yang fokus membangun <strong>backend</strong>
+        yang rapi, aman, dan mudah dirawat.
+      </p>
+      <div class="cta reveal">
+        <a class="btn primary" href="#proyek">Lihat proyek</a>
+        <a class="btn" href="#kontak">Hubungi saya</a>
+        <!-- Ganti href dengan file CV kamu, mis. cv-lutfian.pdf -->
+        <a class="btn ghost" href="#" download>Unduh CV</a>
+      </div>
+    </section>
+
+    <!-- ====== TENTANG ====== -->
+    <section id="tentang" class="section">
+      <h2 class="reveal"><span class="num">01</span> Tentang</h2>
+      <div class="about reveal">
+        <p>
+          Saya sedang berfokus mempelajari Golang dan Postgresql. Dan saya sedang aktif dalam kompetisi Competitive Programming
+        </p>
+        <ul class="facts">
+          <li><b>Kampus</b><span>STMIK Tazkia, Semester 3</span></li>
+          <li><b>Fokus</b><span>Backend, API, keamanan aplikasi web</span></li>
+          <li><b>Status</b><span>Terbuka untuk magang</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ====== SKILL ====== -->
+    <section id="skill" class="section">
+      <h2 class="reveal"><span class="num">02</span> Skill</h2>
+      <div class="grid skills">
+        <article class="card reveal">
+          <h3>Bahasa</h3>
+          <div class="tags"><span>Go</span><span>Python</span><span>SQL</span></div>
+        </article>
+        <article class="card reveal">
+          <h3>Backend</h3>
+          <div class="tags"><span>FastAPI</span><span>REST API</span><span>JWT Auth</span></div>
+        </article>
+        <article class="card reveal">
+          <h3>Tools</h3>
+          <div class="tags"><span>Git</span><span>Linux</span><span>Docker</span></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ====== PROYEK ====== -->
+    <section id="proyek" class="section">
+      <h2 class="reveal"><span class="num">03</span> Proyek</h2>
+      <div class="grid projects">
+
+        <!-- Salin blok <article> ini untuk menambah proyek -->
+        <article class="card project reveal">
+          <h3>Lightweight WAF untuk UMKM</h3>
+          <p>
+            Web Application Firewall ringan dengan reverse proxy, aturan regex
+            (SQLi/XSS), IP blacklist, log forensik, dan dashboard admin.
+          </p>
+          <div class="tags"><span>Go</span><span>Reverse Proxy</span><span>Security</span></div>
+          <div class="links">
+            <a href="#" rel="noopener">Kode ↗</a>
+            <a href="#" rel="noopener">Demo ↗</a>
+          </div>
+        </article>
+
+        <article class="card project reveal">
+          <h3>Judul Proyek Kedua</h3>
+          <p>Jelaskan masalah yang diselesaikan, apa peranmu, dan hasilnya dalam 1–2 kalimat.</p>
+          <div class="tags"><span>Python</span><span>FastAPI</span></div>
+          <div class="links">
+            <a href="#" rel="noopener">Kode ↗</a>
+          </div>
+        </article>
+
+        <article class="card project reveal">
+          <h3>Judul Proyek Ketiga</h3>
+          <p>Jelaskan masalah yang diselesaikan, apa peranmu, dan hasilnya dalam 1–2 kalimat.</p>
+          <div class="tags"><span>Tech</span><span>Stack</span></div>
+          <div class="links">
+            <a href="#" rel="noopener">Kode ↗</a>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- ====== PERJALANAN (timeline) ====== -->
+    <section id="perjalanan" class="section">
+      <h2 class="reveal"><span class="num">04</span> Perjalanan</h2>
+      <ol class="timeline">
+        <li class="reveal">
+          <time>2026 — Sekarang</time>
+          <h3>Mendalami Golang untuk backend</h3>
+          <p>Isi dengan pencapaian atau fokus belajarmu saat ini.</p>
+        </li>
+        <li class="reveal">
+          <time>2025 — 2026</time>
+          <h3>Membangun REST API dengan FastAPI</h3>
+          <p>Isi dengan apa yang kamu bangun atau pelajari di fase ini.</p>
+        </li>
+        <li class="reveal">
+          <time>2024</time>
+          <h3>Mulai kuliah Informatika</h3>
+          <p>Isi dengan titik awal perjalananmu.</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ====== KONTAK ====== -->
+    <section id="kontak" class="section contact">
+      <h2 class="reveal"><span class="num">05</span> Kontak</h2>
+      <p class="lead reveal">Sedang mencari kesempatan magang backend. Mari ngobrol.</p>
+      <div class="cta reveal">
+        <a class="btn primary" href="mailto:lutfianfallah@gmail.com">lutfianfallah@gmail.com</a>
+        <a class="btn" href="https://github.com/Upitek06" rel="noopener">GitHub ↗</a>
+        <a class="btn" href="https://www.linkedin.com/in/lutfian-fallah-70061b367/" rel="noopener">LinkedIn ↗</a>
+        <a class="btn" href="https://scholar.google.com/citations?user=PLahv2QAAAAJ&hl=en rel="noopener">Google Scholars ↗</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>© <span id="year"></span> Lutfian. Dibuat dengan HTML, CSS, dan JS murni.</p>
+  </footer>
+</body>
+</html>
