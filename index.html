@@ -15,11 +15,43 @@
   <!-- Favicon emoji inline: tidak perlu file gambar tambahan -->
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>" />
 
+  <!-- Skrip kecil ini jalan lebih dulu agar tema benar sejak frame pertama
+       dan intro dilewati untuk kunjungan ulang / pengguna "reduced motion". -->
+  <script>
+    (function () {
+      var d = document.documentElement, theme = null, seen = null;
+      try { theme = localStorage.getItem("theme"); seen = sessionStorage.getItem("intro"); } catch (e) {}
+      d.dataset.theme = theme || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+      d.classList.add("js");
+      if (seen || matchMedia("(prefers-reduced-motion: reduce)").matches) d.classList.add("no-intro");
+    })();
+  </script>
+
   <link rel="stylesheet" href="style.css" />
+  <script src="certificates.js" defer></script>
   <script src="script.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Lewati ke konten</a>
+
+  <!-- ====== LOADER (intro bertema matematika: spirograf / hypotrochoid) ====== -->
+  <div id="loader" class="loader" role="status" aria-label="Memuat halaman">
+    <div class="loader-box">
+      <svg class="spiro" viewBox="0 0 200 200" aria-hidden="true">
+        <defs>
+          <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" style="stop-color: var(--accent)" />
+            <stop offset="1" style="stop-color: var(--accent-2)" />
+          </linearGradient>
+        </defs>
+        <path id="ghost" class="ghost" d="" />
+        <path id="curve" class="curve" pathLength="1" d="" />
+        <circle id="dot" class="dot" cx="100" cy="100" r="3.2" />
+      </svg>
+      <p class="readout">t = <b id="lt">0.00</b>π</p>
+    </div>
+    <button id="skip-loader" class="skip-loader" type="button">Lewati ›</button>
+  </div>
 
   <!-- ====== NAVBAR ====== -->
   <header class="nav">
@@ -28,6 +60,7 @@
       <a href="#tentang">Tentang</a>
       <a href="#skill">Skill</a>
       <a href="#proyek">Proyek</a>
+      <a href="#sertifikat">Sertifikat</a>
       <a href="#perjalanan">Perjalanan</a>
       <a href="#kontak">Kontak</a>
     </nav>
@@ -125,42 +158,85 @@
       </div>
     </section>
 
-    <!-- ====== PERJALANAN (timeline) ====== -->
-    <section id="perjalanan" class="section">
-      <h2 class="reveal"><span class="num">04</span> Perjalanan</h2>
-      <ol class="timeline">
-        <li class="reveal">
-          <time>2026 — Sekarang</time>
-          <h3>Mendalami Golang untuk backend</h3>
-          <p>Isi dengan pencapaian atau fokus belajarmu saat ini.</p>
-        </li>
-        <li class="reveal">
-          <time>2025 — 2026</time>
-          <h3>Membangun REST API dengan FastAPI</h3>
-          <p>Isi dengan apa yang kamu bangun atau pelajari di fase ini.</p>
-        </li>
-        <li class="reveal">
-          <time>2025</time>
-          <h3>Mulai kuliah Informatika</h3>
-          <p>Isi dengan titik awal perjalananmu.</p>
-        </li>
-        <li class="reveal">
-          <time>2021 - 2025</time>
-          <h3>Sekolah Menengah Atas</h3>
-          <p>Saya bersekolah di SMA Muhammadiyah Kota Bogor</p>
-        </li>
-      </ol>
+    <!-- ====== SERTIFIKAT ======
+         Isinya dirender dari certificates.js (edit data di file itu, bukan di sini).
+         Status "Berlaku / Kedaluwarsa" dihitung otomatis dari tanggal hari ini. -->
+    <section id="sertifikat" class="section">
+      <h2 class="reveal"><span class="num">04</span> Sertifikat</h2>
+      <div id="cert-filters" class="filters reveal" role="group" aria-label="Filter sertifikat"></div>
+      <div id="cert-list" class="grid certs"></div>
+      <noscript><p class="empty">Aktifkan JavaScript untuk melihat daftar sertifikat.</p></noscript>
+    </section>
+
+    <!-- ====== PERJALANAN — "momen spesial": adegan gelap, cahaya mengikuti scroll ======
+         Tiap <li class="stop"> = satu titik perjalanan. Salin blok <li> untuk menambah titik. -->
+    <section id="perjalanan" class="journey" aria-labelledby="journey-title">
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+        <symbol id="bulb" viewBox="0 0 24 24">
+          <path d="M12 2.5a6.5 6.5 0 0 0-3.9 11.7c.6.5.9 1.1.9 1.8v.5h6V16c0-.7.3-1.3.9-1.8A6.5 6.5 0 0 0 12 2.5z" />
+          <path d="M9.5 19.2h5M10.5 21.5h3" />
+        </symbol>
+      </svg>
+
+      <div class="journey-inner">
+        <h2 id="journey-title" class="reveal"><span class="num">05</span> Perjalanan</h2>
+        <p class="journey-hint reveal">Gulir pelan-pelan dan ikuti cahayanya.</p>
+
+        <div class="trail">
+          <div class="beam" aria-hidden="true"><div class="beam-lit"></div></div>
+          <div class="orb" aria-hidden="true"><div class="orb-x"><i></i></div></div>
+
+          <ol class="stops">
+            <li class="stop">
+              <span class="branch" aria-hidden="true"></span>
+              <span class="lamp" aria-hidden="true"><svg><use href="#bulb" /></svg></span>
+              <div class="stop-card">
+                <time>2026 — Sekarang</time>
+                <h3>Mendalami Golang untuk backend</h3>
+                <p>Isi dengan pencapaian atau fokus belajarmu saat ini.</p>
+              </div>
+            </li>
+            <li class="stop">
+              <span class="branch" aria-hidden="true"></span>
+              <span class="lamp" aria-hidden="true"><svg><use href="#bulb" /></svg></span>
+              <div class="stop-card">
+                <time>2025 — 2026</time>
+                <h3>Membangun REST API dengan FastAPI</h3>
+                <p>Isi dengan apa yang kamu bangun atau pelajari di fase ini.</p>
+              </div>
+            </li>
+            <li class="stop">
+              <span class="branch" aria-hidden="true"></span>
+              <span class="lamp" aria-hidden="true"><svg><use href="#bulb" /></svg></span>
+              <div class="stop-card">
+                <time>2025</time>
+                <h3>Mulai kuliah Informatika</h3>
+                <p>Isi dengan titik awal perjalananmu.</p>
+              </div>
+            </li>
+            <li class="stop">
+              <span class="branch" aria-hidden="true"></span>
+              <span class="lamp" aria-hidden="true"><svg><use href="#bulb" /></svg></span>
+              <div class="stop-card">
+                <time>2021 - 2025</time>
+                <h3>Sekolah Menengah Atas</h3>
+                <p>Saya bersekolah di SMA Muhammadiyah Kota Bogor</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </div>
     </section>
 
     <!-- ====== KONTAK ====== -->
     <section id="kontak" class="section contact">
-      <h2 class="reveal"><span class="num">05</span> Kontak</h2>
+      <h2 class="reveal"><span class="num">06</span> Kontak</h2>
       <p class="lead reveal">Sedang mencari kesempatan magang backend. Mari ngobrol.</p>
       <div class="cta reveal">
         <a class="btn primary" href="mailto:lutfianfallah@gmail.com">lutfianfallah@gmail.com</a>
         <a class="btn" href="https://github.com/Upitek06" rel="noopener">GitHub ↗</a>
         <a class="btn" href="https://www.linkedin.com/in/lutfian-fallah-70061b367/" rel="noopener">LinkedIn ↗</a>
-        <a class="btn" href="https://scholar.google.com/citations?user=PLahv2QAAAAJ&hl=en rel="noopener">Google Scholar ↗</a>
+        <a class="btn" href="https://scholar.google.com/citations?user=PLahv2QAAAAJ&amp;hl=en" rel="noopener">Google Scholar ↗</a>
       </div>
     </section>
   </main>
