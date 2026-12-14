@@ -55,7 +55,7 @@
 
   <!-- ====== NAVBAR ====== -->
   <header class="nav">
-    <a class="logo" href="#top">lutfian<span>.build</span></a>
+    <a class="logo" href="#top">lutfian<span>.dev</span></a>
     <nav aria-label="Navigasi utama">
       <a href="#tentang">Tentang</a>
       <a href="#skill">Skill</a>
@@ -89,10 +89,12 @@
       <h2 class="reveal"><span class="num">01</span> Tentang</h2>
       <div class="about reveal">
         <p>
-          Saya sedang berfokus mempelajari Golang dan Postgresql. Dan saya sedang aktif dalam kompetisi Competitive Programming
+          Tulis 2–3 kalimat tentang dirimu: apa yang kamu pelajari sekarang,
+          jenis masalah yang kamu suka, dan apa yang sedang kamu cari
+          (mis. magang backend).
         </p>
         <ul class="facts">
-          <li><b>Kampus</b><span>STMIK Tazkia, Semester 3</span></li>
+          <li><b>Kampus</b><span>Nama Universitas, Semester 3</span></li>
           <li><b>Fokus</b><span>Backend, API, keamanan aplikasi web</span></li>
           <li><b>Status</b><span>Terbuka untuk magang</span></li>
         </ul>
@@ -168,64 +170,26 @@
       <noscript><p class="empty">Aktifkan JavaScript untuk melihat daftar sertifikat.</p></noscript>
     </section>
 
-    <!-- ====== PERJALANAN — "momen spesial": adegan gelap, cahaya mengikuti scroll ======
-         Tiap <li class="stop"> = satu titik perjalanan. Salin blok <li> untuk menambah titik. -->
-    <section id="perjalanan" class="journey" aria-labelledby="journey-title">
-      <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-        <symbol id="bulb" viewBox="0 0 24 24">
-          <path d="M12 2.5a6.5 6.5 0 0 0-3.9 11.7c.6.5.9 1.1.9 1.8v.5h6V16c0-.7.3-1.3.9-1.8A6.5 6.5 0 0 0 12 2.5z" />
-          <path d="M9.5 19.2h5M10.5 21.5h3" />
-        </symbol>
-      </svg>
-
-      <div class="journey-inner">
-        <h2 id="journey-title" class="reveal"><span class="num">05</span> Perjalanan</h2>
-        <p class="journey-hint reveal">Gulir pelan-pelan dan ikuti cahayanya.</p>
-
-        <div class="trail">
-          <div class="beam" aria-hidden="true"><div class="beam-lit"></div></div>
-          <div class="orb" aria-hidden="true"><div class="orb-x"><i></i></div></div>
-
-          <ol class="stops">
-            <li class="stop">
-              <span class="branch" aria-hidden="true"></span>
-              <span class="lamp" aria-hidden="true"><svg><use href="#bulb" /></svg></span>
-              <div class="stop-card">
-                <time>2026 — Sekarang</time>
-                <h3>Mendalami Golang untuk backend</h3>
-                <p>Isi dengan pencapaian atau fokus belajarmu saat ini.</p>
-              </div>
-            </li>
-            <li class="stop">
-              <span class="branch" aria-hidden="true"></span>
-              <span class="lamp" aria-hidden="true"><svg><use href="#bulb" /></svg></span>
-              <div class="stop-card">
-                <time>2025 — 2026</time>
-                <h3>Membangun REST API dengan FastAPI</h3>
-                <p>Isi dengan apa yang kamu bangun atau pelajari di fase ini.</p>
-              </div>
-            </li>
-            <li class="stop">
-              <span class="branch" aria-hidden="true"></span>
-              <span class="lamp" aria-hidden="true"><svg><use href="#bulb" /></svg></span>
-              <div class="stop-card">
-                <time>2025</time>
-                <h3>Mulai kuliah Informatika</h3>
-                <p>Isi dengan titik awal perjalananmu.</p>
-              </div>
-            </li>
-            <li class="stop">
-              <span class="branch" aria-hidden="true"></span>
-              <span class="lamp" aria-hidden="true"><svg><use href="#bulb" /></svg></span>
-              <div class="stop-card">
-                <time>2021 - 2025</time>
-                <h3>Sekolah Menengah Atas</h3>
-                <p>Saya bersekolah di SMA Muhammadiyah Kota Bogor</p>
-              </div>
-            </li>
-          </ol>
-        </div>
-      </div>
+    <!-- ====== PERJALANAN (timeline) ====== -->
+    <section id="perjalanan" class="section">
+      <h2 class="reveal"><span class="num">05</span> Perjalanan</h2>
+      <ol class="timeline">
+        <li class="reveal">
+          <time>2026 — Sekarang</time>
+          <h3>Mendalami Golang untuk backend</h3>
+          <p>Isi dengan pencapaian atau fokus belajarmu saat ini.</p>
+        </li>
+        <li class="reveal">
+          <time>2025 — 2026</time>
+          <h3>Membangun REST API dengan FastAPI</h3>
+          <p>Isi dengan apa yang kamu bangun atau pelajari di fase ini.</p>
+        </li>
+        <li class="reveal">
+          <time>2024</time>
+          <h3>Mulai kuliah Informatika</h3>
+          <p>Isi dengan titik awal perjalananmu.</p>
+        </li>
+      </ol>
     </section>
 
     <!-- ====== KONTAK ====== -->
@@ -233,10 +197,9 @@
       <h2 class="reveal"><span class="num">06</span> Kontak</h2>
       <p class="lead reveal">Sedang mencari kesempatan magang backend. Mari ngobrol.</p>
       <div class="cta reveal">
-        <a class="btn primary" href="mailto:lutfianfallah@gmail.com">lutfianfallah@gmail.com</a>
+        <a class="btn primary" href="mailto:emailkamu@example.com">emailkamu@example.com</a>
         <a class="btn" href="https://github.com/Upitek06" rel="noopener">GitHub ↗</a>
-        <a class="btn" href="https://www.linkedin.com/in/lutfian-fallah-70061b367/" rel="noopener">LinkedIn ↗</a>
-        <a class="btn" href="https://scholar.google.com/citations?user=PLahv2QAAAAJ&amp;hl=en" rel="noopener">Google Scholar ↗</a>
+        <a class="btn" href="https://linkedin.com/in/usernamekamu" rel="noopener">LinkedIn ↗</a>
       </div>
     </section>
   </main>
