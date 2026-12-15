@@ -1,5 +1,6 @@
 const root = document.documentElement;
 const $ = (sel, ctx = document) => ctx.querySelector(sel);
+const t = document.getElementById("trail");root.classList.remove("intro-lock", "in-tunnel");
 
 // Pengaman: bila ada error JS apa pun, jangan sampai loader menutupi halaman selamanya
 addEventListener("error", () => {
@@ -139,39 +140,90 @@ addEventListener("error", () => {
   render();
 })();
 
-/* ---------- Intro bertema matematika: spirograf (hypotrochoid) tergambar ---------- */
+/* ---------- Intro bertema matematika: epicycle Fourier merangkai gelombang persegi ---------- */
 function runIntro(done) {
   const box = $("#loader");
   if (!box || root.classList.contains("no-intro")) return done();
 
-  const DUR = 1600;      // lama menggambar kurva (ms)
-  const HOLD = 250;      // jeda setelah kurva selesai
+  const DUR = 1800;      // sampai semua lingkaran muncul dan gelombang penuh (ms)
+  const HOLD = 300;      // jeda setelah itu sebelum memudar
   const FADE = 450;      // harus sama dengan transition di CSS
   const MAX_WAIT = 6000; // jangan menahan pengunjung lebih dari ini
 
-  const svg = $(".spiro", box), curve = $("#curve"), ghost = $("#ghost");
-  const dot = $("#dot"), lt = $("#lt");
+  const TAU = Math.PI * 2;
+  const cv = $("#fourier"), c = cv.getContext("2d");
+  const W = 360, H = 200;
+  // Resolusi kanvas mengikuti ukuran tampil (minimal 2x) supaya garis dan glow tajam, tidak buram
+  const kx = (cv.getBoundingClientRect().width / W || 1) * Math.max(window.devicePixelRatio || 1, 2);
+  cv.width = Math.round(W * kx); cv.height = Math.round(H * kx);
 
-  // Hypotrochoid: x = (R-r)cos t + d cos(((R-r)/r) t),  y = (R-r)sin t - d sin(((R-r)/r) t)
-  // Parameter R=7, r=2, d=5 -> 7 kelopak, tertutup sempurna di t = 4π.
-  const R = 7, r = 2, dd = 5, END = Math.PI * 4;
-  const S = 82 / (R - r + dd); // skala agar muat di viewBox 200x200
-  const N = 480;
-  let d = "";
-  for (let i = 0; i <= N; i++) {
-    const t = (END * i) / N;
-    const x = 100 + S * ((R - r) * Math.cos(t) + dd * Math.cos(((R - r) / r) * t));
-    const y = 100 + S * ((R - r) * Math.sin(t) - dd * Math.sin(((R - r) / r) * t));
-    d += (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1);
+  // Warna mengikuti tema aktif
+  const css = getComputedStyle(root);
+  const col = (v) => css.getPropertyValue(v).trim();
+  const AC = col("--accent"), AC2 = col("--accent-2"), LINE = col("--border"), MUTED = col("--muted");
+
+  // Gelombang persegi = Σ (4/π)·sin(nx)/n untuk n ganjil. Tiap lingkaran (harmonik) muncul bertahap,
+  // sehingga gelombang yang awalnya sinus perlahan menajam menjadi persegi.
+  const ns = [1, 3, 5, 7], birth = [0, 0.4, 0.8, 1.2]; // detik kemunculan tiap lingkaran
+  const R = H * 0.17, om = TAU * 0.7, cx = 80, cy = H / 2, wx0 = 172, wx1 = W - 10, K = 150, hStep = 0.012;
+  const amp = (k, tt) => { const u = Math.min(Math.max((tt - birth[k]) / 0.3, 0), 1); return u * u * (3 - 2 * u); };
+  const rad = (k, tt) => amp(k, tt) * (R * 4) / (Math.PI * ns[k]);
+  const yAt = (tt) => { let y = 0; for (let k = 0; k < ns.length; k++) y += rad(k, tt) * Math.sin(ns[k] * om * tt); return y; };
+
+  function paint(t) {
+    c.setTransform(kx, 0, 0, kx, 0, 0);
+    c.clearRect(0, 0, W, H);
+    c.lineWidth = 1;
+
+    // Rantai lingkaran
+    let x = cx, y = cy;
+    for (let k = 0; k < ns.length; k++) {
+      const r = rad(k, t);
+      if (r < 0.2) continue;
+      const a = ns[k] * om * t;
+      c.strokeStyle = LINE; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke();
+      const nx = x + r * Math.cos(a), ny = y + r * Math.sin(a);
+      c.strokeStyle = MUTED; c.beginPath(); c.moveTo(x, y); c.lineTo(nx, ny); c.stroke();
+      x = nx; y = ny;
+    }
+
+    // Garis putus-putus dari ujung rantai ke awal gelombang
+    c.setLineDash([3, 4]); c.strokeStyle = AC2;
+    c.beginPath(); c.moveTo(x, y); c.lineTo(wx0, y); c.stroke(); c.setLineDash([]);
+
+    // Gelombang: riwayat tinggi ujung rantai, bergulir ke kanan
+    c.save();
+    c.lineWidth = 2; c.lineJoin = "round"; c.strokeStyle = AC2; c.shadowColor = AC2; c.shadowBlur = 8;
+    c.beginPath();
+    for (let i = 0; i <= K; i++) {
+      const tt = t - i * hStep;
+      if (tt < 0) break;
+      const xx = wx0 + (i * (wx1 - wx0)) / K;
+      i ? c.lineTo(xx, cy + yAt(tt)) : c.moveTo(xx, cy + yAt(tt));
+    }
+    c.stroke();
+    c.restore();
+
+    // Ujung kanan gelombang memudar
+    c.save();
+    c.globalCompositeOperation = "destination-out";
+    const g = c.createLinearGradient(wx1 - 90, 0, wx1 + 4, 0);
+    g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,1)");
+    c.fillStyle = g; c.fillRect(wx1 - 90, 0, 100, H);
+    c.restore();
+
+    // Titik penanda
+    c.save();
+    c.fillStyle = AC; c.shadowColor = AC; c.shadowBlur = 8;
+    c.beginPath(); c.arc(x, y, 3.5, 0, TAU); c.fill();
+    c.beginPath(); c.arc(wx0, y, 3.5, 0, TAU); c.fill();
+    c.restore();
   }
-  curve.setAttribute("d", d);
-  ghost.setAttribute("d", d);
-  const L = curve.getTotalLength();
 
   let loaded = document.readyState === "complete";
   if (!loaded) addEventListener("load", () => { loaded = true; }, { once: true });
 
-  let finished = false;
+  let finished = false, armed = false;
   function end() {
     if (finished) return;
     finished = true;
@@ -185,21 +237,20 @@ function runIntro(done) {
   const t0 = performance.now();
   function frame(now) {
     if (finished) return;
-    const p = Math.min((now - t0) / DUR, 1);
-    const k = (1 - Math.cos(Math.PI * p)) / 2; // easeInOutSine
-    const pt = curve.getPointAtLength(k * L);
+    const t = (now - t0) / 1000;
+    paint(t);
 
-    curve.style.strokeDashoffset = 1 - k;
-    dot.setAttribute("cx", pt.x.toFixed(1));
-    dot.setAttribute("cy", pt.y.toFixed(1));
-    svg.style.transform = "rotate(" + (k * 45).toFixed(1) + "deg)";
-    lt.textContent = (k * 4).toFixed(2);
-
-    if (p < 1) return requestAnimationFrame(frame);
-
-    box.classList.add("done");
-    const waitLoad = () => (loaded || performance.now() - t0 > MAX_WAIT ? setTimeout(end, HOLD) : setTimeout(waitLoad, 100));
-    waitLoad();
+    if (!armed && now - t0 >= DUR) {
+      armed = true;
+      box.classList.add("done");
+      const waitLoad = () => {
+        if (finished) return;
+        if (loaded || performance.now() - t0 > MAX_WAIT) setTimeout(end, HOLD);
+        else setTimeout(waitLoad, 100);
+      };
+      waitLoad();
+    }
+    requestAnimationFrame(frame); // gelombang tetap mengalir sampai loader memudar
   }
   requestAnimationFrame(frame);
 
@@ -258,68 +309,109 @@ function initReveal() {
 /* ---------- Tahun footer otomatis ---------- */
 $("#year").textContent = new Date().getFullYear();
 
-/* ---------- Perjalanan: garis menyala mengikuti scroll, cahaya melompat ke lampu ---------- */
+/* ---------- Perjalanan, Kontak & Camera Dive Zoom ---------- */
+const LAMP_SVG =
+  '<rect class="sock" x="35" y="2" width="10" height="9" rx="2"/>' +
+  '<path class="shade" d="M8 44 C8 22 24 13 40 13 C56 13 72 22 72 44 Z"/>' +
+  '<path class="rim" d="M5 44 H75"/>' +
+  '<circle class="bulb" cx="40" cy="51" r="7"/>' +
+  '<circle class="glow" cx="40" cy="51" r="7"/>';
+
 function initJourney() {
-  const trail = $("#perjalanan .trail");
-  if (!trail) return;
+  const journey = $("#perjalanan");
+  const trail = $("#trail");
+  const contact = $("#kontak");
+  if (!journey || !trail) return;
+
+  document.querySelectorAll(".lamp-svg").forEach((s) => { s.innerHTML = LAMP_SVG; });
 
   const stops = [...trail.querySelectorAll(".stop")];
-  const beam = $(".beam", trail), lit = $(".beam-lit", trail);
-  const orb = $(".orb", trail), orbX = $(".orb-x", trail), dot = $(".orb i", trail);
+  const lit = $(".beam-lit", trail);
+  const orb = $(".orb", trail);
+  const orbX = $(".orb-x", trail);
+  const beam = $(".beam", trail);
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // Reduced motion: langsung terang semua, tanpa cahaya bergerak
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    trail.classList.add("static");
+  if (reduceMotion) {
+    root.style.setProperty("--tunnel-p", "1");
+    trail.classList.add("static", "end");
     stops.forEach((s) => s.classList.add("on"));
+    if (contact) contact.classList.add("lit");
     lit.style.transform = "scaleY(1)";
     return;
   }
 
-  const WINDOW = 56;   // jarak (px) dari lampu saat cahaya "melompat" ke sana
-  const HOP_MS = 380;  // lama lompatan sebelum lampu menyala
-  let H = 0, geo = [], perch = -1, ticking = false;
+  let H = 0, lineX = 0, midX = 0, geo = [], ticking = false, tunnelOn = false, lastP = -1;
 
-  // Ukur posisi tiap lampu relatif terhadap trail (tidak bergantung scroll)
   function measure() {
     const tr = trail.getBoundingClientRect();
     const b = beam.getBoundingClientRect();
-    const lineX = b.left + b.width / 2 - tr.left;
     H = tr.height;
+    lineX = b.left + b.width / 2 - tr.left;
+    midX = tr.width / 2;
     geo = stops.map((s) => {
-      const r = $(".lamp", s).getBoundingClientRect();
-      return { y: r.top + r.height / 2 - tr.top, dx: r.left + r.width / 2 - tr.left - lineX };
+      const r = $(".node", s).getBoundingClientRect();
+      return r.top + r.height / 2 - tr.top;
     });
   }
 
-  const light = (i) => stops[i].classList.add("on"); // dinyalakan permanen
-
   function update() {
     ticking = false;
-    const tr = trail.getBoundingClientRect();
-    // Posisi cahaya = titik di 55% tinggi layar, dipetakan ke dalam trail
-    const raw = innerHeight * 0.55 - tr.top;       // < 0 berarti cahaya belum masuk trail
-    const y = Math.min(Math.max(raw, 0), H);
-    lit.style.transform = "scaleY(" + (H ? y / H : 0).toFixed(4) + ")";
 
-    let near = -1;
+    // 1. Progres transisi warna & zoom seluas ~105% tinggi layar (smoothstep easing)
+    const jTop = journey.getBoundingClientRect().top;
+    const startY = innerHeight * 1.15;
+    const endY = innerHeight * 0.10;
+    const rawP = (startY - jTop) / (startY - endY);
+    const clampedP = Math.min(Math.max(rawP, 0), 1);
+    const tunnelP = clampedP * clampedP * (3 - 2 * clampedP);
+    const roundedP = Math.round(tunnelP * 1000) / 1000;
+
+    if (roundedP !== lastP) {
+      lastP = roundedP;
+      root.style.setProperty("--tunnel-p", String(roundedP));
+    }
+
+    const activeTunnel = tunnelP > 0.32;
+    if (activeTunnel !== tunnelOn) {
+      tunnelOn = activeTunnel;
+      root.classList.toggle("in-tunnel", tunnelOn);
+    }
+
+    // 2. Jalur cahaya, lampu gantung & sorotan kartu aktif
+    const tr = trail.getBoundingClientRect();
+    const raw = innerHeight * 0.55 - tr.top;
+    const y = Math.min(Math.max(raw, 0), H);
+
+    lit.style.transform = "scaleY(" + (H ? y / H : 0).toFixed(4) + ")";
+    orb.style.transform = "translateY(" + y.toFixed(1) + "px)";
+
+    let near = false;
+    let activeIdx = -1;
+
     if (raw >= 0) {
-      geo.forEach((g, i) => {
-        const d = y - g.y;
-        if (Math.abs(d) <= WINDOW) near = i;
-        else if (d > WINDOW) light(i); // terlewat cepat: nyalakan tanpa melompat
+      geo.forEach((gy, i) => {
+        if (y >= gy - 6) {
+          stops[i].classList.add("on");
+          activeIdx = i;
+        }
+        if (Math.abs(y - gy) < 36) near = true;
       });
     }
 
-    if (near !== perch) {
-      perch = near;
-      dot.classList.remove("hop"); void dot.offsetWidth; dot.classList.add("hop");
-      orb.classList.toggle("perch", near >= 0);
-      if (near >= 0) setTimeout(() => light(near), HOP_MS);
-    }
+    stops.forEach((s, i) => {
+      s.classList.toggle("focus", i === activeIdx && raw < H - 4);
+    });
+    orb.classList.toggle("near", near);
 
-    const ty = near >= 0 ? geo[near].y : y;
-    orb.style.transform = "translateY(" + ty.toFixed(1) + "px)";
-    orbX.style.transform = "translateX(" + (near >= 0 ? geo[near].dx : 0).toFixed(1) + "px)";
+    if (raw >= H - 4) {
+      trail.classList.add("end");
+      if (contact) contact.classList.add("lit");
+      orbX.style.transform = "translateX(" + (midX - lineX).toFixed(1) + "px)";
+    } else {
+      orbX.style.transform = "translateX(0px)";
+    }
   }
 
   const schedule = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };

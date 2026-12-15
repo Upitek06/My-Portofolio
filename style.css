@@ -32,13 +32,14 @@
    RESET & DASAR
    ========================================================= */
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; overflow-x: clip; }
 body {
   margin: 0;
   font-family: var(--font);
   background: var(--bg);
   color: var(--text);
   line-height: 1.65;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   /* Glow latar: murni CSS, tanpa gambar */
   background-image:
@@ -46,18 +47,39 @@ body {
     radial-gradient(50rem 28rem at -10% 10%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%);
   background-repeat: no-repeat;
 }
-a { color: inherit; text-decoration: none; }
-h1, h2, h3 { line-height: 1.15; margin: 0; }
-p { margin: 0 0 1rem; }
-ul, ol { margin: 0; padding: 0; list-style: none; }
 
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
-
-.skip {
-  position: absolute; left: -999px; top: 8px;
-  background: var(--accent); color: #04120c; padding: 8px 14px; border-radius: 8px; z-index: 100;
+/* Lapisan latar hitam pekat GPU-composited: mengikuti progres scroll (--tunnel-p) */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: #05070b;
+  opacity: var(--tunnel-p, 0);
+  will-change: opacity;
 }
-.skip:focus { left: 8px; }
+html.js.in-tunnel body::before {
+  opacity: 1;
+}
+
+/* Vignette blur tepi lensa saat fokus di Perjalanan */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  -webkit-mask-image: radial-gradient(ellipse 74% 52% at 50% 50%, transparent 46%, #000 100%);
+  mask-image: radial-gradient(ellipse 74% 52% at 50% 50%, transparent 46%, #000 100%);
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+html.js.in-tunnel body::after {
+  opacity: 1;
+}
 
 /* =========================================================
    NAVBAR
@@ -91,7 +113,11 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 /* =========================================================
    LAYOUT
    ========================================================= */
-.footer, main > :not(.journey) { max-width: var(--max); margin: 0 auto; padding-inline: clamp(1rem, 4vw, 2rem); }
+main > :not(.journey):not(.contact) {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding-inline: clamp(1rem, 4vw, 2rem);
+}
 .section { padding: clamp(3.5rem, 9vw, 6rem) 0 0; }
 .section h2 {
   font-size: clamp(1.5rem, 3.5vw, 2rem);
@@ -172,129 +198,649 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 
 /* =========================================================
    PERJALANAN — adegan gelap, cahaya mengikuti scroll
+   Gaya lampu: data-lamp="neon" (default) atau "lentera" pada <section id="perjalanan">
    ========================================================= */
-.journey {
-  --j-bg: #05070b; --j-line: #1b2230; --j-muted: #8d97ab; --lamp: #ffd479;
-  --bx: 1rem;    /* posisi garis dari kiri */
-  --bl: 2rem;    /* panjang cabang garis -> lampu */
-  --ls: 1.75rem; /* ukuran lampu */
-  position: relative; overflow: hidden; color: #e8ecf3;
-  margin-top: clamp(3rem, 8vw, 5rem);
-  padding: clamp(6rem, 14vw, 9rem) 0;
-  background: linear-gradient(to bottom, transparent 0, var(--j-bg) 7rem, var(--j-bg) calc(100% - 7rem), transparent 100%);
+/* =========================================================
+   TOKEN WARNA & UKURAN — ubah di sini untuk custom cepat
+   ========================================================= */
+:root {
+  --bg: #0b0d12;
+  --bg-soft: #12151c;
+  --card: #151922;
+  --border: #232a38;
+  --text: #e8ecf3;
+  --muted: #8d97ab;
+  --accent: #6ee7b7;        /* warna aksen utama */
+  --accent-2: #60a5fa;      /* warna aksen kedua (gradien) */
+  --radius: 14px;
+  --max: 1000px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
-.journey-inner { max-width: 900px; margin: 0 auto; padding-inline: clamp(1rem, 4vw, 2rem); }
-.journey h2 { font-size: clamp(1.5rem, 3.5vw, 2rem); letter-spacing: -0.02em; margin-bottom: 0.6rem; }
-.journey-hint { color: var(--j-muted); margin: 0 0 2.5rem; font-size: 0.95rem; }
 
-.trail { position: relative; }
+/* Tema terang */
+:root[data-theme="light"] {
+  --bg: #f7f8fb;
+  --bg-soft: #eef1f6;
+  --card: #ffffff;
+  --border: #dde2ec;
+  --text: #121620;
+  --muted: #5b6579;
+  --accent: #059669;
+  --accent-2: #2563eb;
+}
+
+/* =========================================================
+   RESET & DASAR
+   ========================================================= */
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0;
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.65;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  /* Glow latar: murni CSS, tanpa gambar */
+  background-image:
+    radial-gradient(60rem 30rem at 85% -10%, color-mix(in srgb, var(--accent-2) 14%, transparent), transparent 60%),
+    radial-gradient(50rem 28rem at -10% 10%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%);
+  background-repeat: no-repeat;
+}
+a { color: inherit; text-decoration: none; }
+h1, h2, h3 { line-height: 1.15; margin: 0; }
+p { margin: 0 0 1rem; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+.skip {
+  position: absolute; left: -999px; top: 8px;
+  background: var(--accent); color: #04120c; padding: 8px 14px; border-radius: 8px; z-index: 100;
+}
+.skip:focus { left: 8px; }
+
+/* =========================================================
+   NAVBAR
+   ========================================================= */
+.nav {
+  position: sticky; top: 0; z-index: 50;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 0.8rem clamp(1rem, 4vw, 2.5rem);
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+.logo { font-family: var(--mono); font-weight: 700; letter-spacing: -0.02em; }
+.logo span { color: var(--accent); }
+.nav nav { display: flex; gap: 1.4rem; font-size: 0.92rem; color: var(--muted); }
+.nav nav a { transition: color 0.2s; }
+.nav nav a:hover, .nav nav a.active { color: var(--text); }
+.icon-btn {
+  width: 38px; height: 38px; border-radius: 10px;
+  background: var(--card); color: var(--text);
+  border: 1px solid var(--border); cursor: pointer; font-size: 1.05rem;
+  transition: border-color 0.2s;
+}
+.icon-btn:hover { border-color: var(--accent); }
+
+@media (max-width: 640px) {
+  .nav nav { display: none; } /* sederhana: navigasi disembunyikan di HP, scroll tetap berjalan */
+}
+
+/* =========================================================
+   LAYOUT
+   ========================================================= */
+main > :not(.journey, .contact) { max-width: var(--max); margin: 0 auto; padding-inline: clamp(1rem, 4vw, 2rem); }
+.section { padding: clamp(3.5rem, 9vw, 6rem) 0 0; }
+.section h2 {
+  font-size: clamp(1.5rem, 3.5vw, 2rem);
+  margin-bottom: 1.8rem; letter-spacing: -0.02em;
+}
+.num { font-family: var(--mono); color: var(--accent); font-size: 0.8em; margin-right: 0.5rem; }
+
+/* =========================================================
+   HERO
+   ========================================================= */
+.hero { padding: clamp(4rem, 14vw, 9rem) 0 1rem; }
+.eyebrow { font-family: var(--mono); color: var(--accent); margin-bottom: 0.6rem; }
+.hero h1 {
+  font-size: clamp(3rem, 11vw, 6.5rem);
+  letter-spacing: -0.04em;
+  background: linear-gradient(120deg, var(--text) 30%, var(--accent) 70%, var(--accent-2));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.dot { color: var(--accent); -webkit-text-fill-color: var(--accent); }
+.lead { font-size: clamp(1.05rem, 2.2vw, 1.3rem); color: var(--muted); max-width: 40rem; margin: 1.4rem 0 0; }
+.lead strong { color: var(--text); font-weight: 600; }
+
+.cta { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
+.btn {
+  display: inline-block; padding: 0.7rem 1.2rem; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--card);
+  font-size: 0.95rem; font-weight: 500;
+  transition: transform 0.15s, border-color 0.2s, background 0.2s;
+}
+.btn:hover { transform: translateY(-2px); border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: #04120c; border-color: var(--accent); font-weight: 600; }
+.btn.ghost { background: transparent; }
+
+/* =========================================================
+   KOMPONEN: CARD, TAG, GRID
+   ========================================================= */
+.grid { display: grid; gap: 1rem; }
+.skills { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.projects { grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); }
+
+.card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 1.4rem;
+  transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+.card:hover {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
+  box-shadow: 0 12px 30px -18px var(--accent);
+}
+.card h3 { font-size: 1.1rem; margin-bottom: 0.8rem; }
+.card p { color: var(--muted); font-size: 0.95rem; }
+
+.tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.tags span {
+  font-family: var(--mono); font-size: 0.78rem;
+  padding: 0.2rem 0.6rem; border-radius: 999px;
+  background: var(--bg-soft); border: 1px solid var(--border); color: var(--muted);
+}
+.links { display: flex; gap: 1rem; margin-top: 1rem; font-size: 0.9rem; }
+.links a { color: var(--accent); }
+.links a:hover { text-decoration: underline; }
+
+/* =========================================================
+   TENTANG
+   ========================================================= */
+.about { display: grid; gap: 2rem; grid-template-columns: 1.4fr 1fr; align-items: start; }
+.about p { color: var(--muted); font-size: 1.05rem; }
+.facts {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 0.4rem 1.2rem;
+}
+.facts li { display: flex; flex-direction: column; padding: 0.8rem 0; border-bottom: 1px solid var(--border); }
+.facts li:last-child { border-bottom: 0; }
+.facts b { font-family: var(--mono); font-size: 0.75rem; color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; }
+.facts span { color: var(--text); }
+@media (max-width: 760px) { .about { grid-template-columns: 1fr; } }
+
+/* =========================================================
+   PERJALANAN — transisi putih -> abu -> hitam luas + zoom fokus
+   ========================================================= */
+.journey,
+.contact {
+  --j-bg: #05070b;
+  --j-line: #1b2230;
+  --j-text: #e8ecf3;
+  --j-muted: #8d97ab;
+  --j-accent: #6ee7b7;
+  --j-accent-2: #60a5fa;
+  --lamp: #ffd479;
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  color: var(--j-text);
+}
+
+.journey {
+  --bx: 1rem;
+  --j-zoom-delta: 0.175; /* 0.84 -> 1.015 di HP */
+  position: relative;
+  overflow: visible;
+  margin-top: clamp(4rem, 10vw, 7rem);
+  padding: clamp(9rem, 18vw, 13rem) 0 0;
+  /* Area gradasi diperluas hingga 48rem agar di tema putih mengabu sangat halus */
+  background: linear-gradient(
+    to bottom,
+    rgba(5, 7, 11, 0) 0rem,
+    rgba(5, 7, 11, 0.04) 8rem,
+    rgba(5, 7, 11, 0.14) 16rem,
+    rgba(5, 7, 11, 0.32) 24rem,
+    rgba(5, 7, 11, 0.58) 32rem,
+    rgba(5, 7, 11, 0.84) 40rem,
+    var(--j-bg) 48rem,
+    var(--j-bg) 100%
+  );
+}
+.journey .num,
+.contact .num { color: var(--j-accent); }
+
+/* Kabut blur lembut di ambang transisi atas */
+.journey::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -3rem;
+  height: 14rem;
+  pointer-events: none;
+  z-index: 5;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 45%, #000 65%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 45%, #000 65%, transparent 100%);
+}
+
+/* Efek Camera Dive Zoom: mendekat dari kejauhan ke fokus tajam */
+.journey-inner {
+  position: relative;
+  z-index: 2;
+  max-width: 900px;
+  margin: 0 auto;
+  padding-inline: clamp(1rem, 4vw, 2rem);
+  transform-origin: 50% 18rem;
+  opacity: calc(0.3 + var(--tunnel-p, 1) * 0.7);
+  transform:
+    translateY(calc((1 - var(--tunnel-p, 1)) * 52px))
+    scale(calc(0.84 + var(--tunnel-p, 1) * var(--j-zoom-delta)));
+  will-change: transform, opacity;
+}
+
+.journey h2 {
+  font-size: clamp(1.5rem, 3.5vw, 2rem);
+  letter-spacing: -0.02em;
+  margin: 0 0 0.5rem;
+}
+.journey-hint {
+  color: var(--j-muted);
+  font-size: 0.95rem;
+  margin: 0 0 2.5rem;
+}
+
+/* Di tema terang, warna teks ikut bermorfosis halus seiring latar berubah dari putih ke hitam */
+:root[data-theme="light"] .journey h2 {
+  color: #121620;
+  color: color-mix(in srgb, #e8ecf3 calc(var(--tunnel-p, 0) * 100%), #121620);
+}
+:root[data-theme="light"] .journey-hint {
+  color: #5b6579;
+  color: color-mix(in srgb, #8d97ab calc(var(--tunnel-p, 0) * 100%), #5b6579);
+}
+:root[data-theme="light"] .journey .num {
+  color: #059669;
+  color: color-mix(in srgb, #6ee7b7 calc(var(--tunnel-p, 0) * 100%), #059669);
+}
+
+.trail { position: relative; padding-bottom: 6rem; }
 .stops { list-style: none; margin: 0; padding: 0; }
 
-/* Garis lurus: dasar gelap + lapisan menyala yang memanjang sesuai scroll */
-.beam { position: absolute; top: 0; bottom: 0; left: var(--bx); width: 2px; margin-left: -1px; background: var(--j-line); border-radius: 2px; }
+.beam { position: absolute; top: 0; bottom: 0; left: var(--bx); width: 2px; margin-left: -1px; background: var(--j-line); }
 .beam-lit {
-  position: absolute; inset: 0; border-radius: 2px;
-  transform-origin: top; transform: scaleY(0); will-change: transform;
-  background: linear-gradient(to bottom, var(--accent-2), var(--accent));
-  box-shadow: 0 0 10px 1px color-mix(in srgb, var(--accent) 70%, transparent);
+  position: absolute; inset: 0; transform-origin: top; transform: scaleY(0); will-change: transform;
+  background: linear-gradient(to bottom, var(--j-accent-2), var(--j-accent));
+  box-shadow: 0 0 12px 2px rgba(110, 231, 183, 0.55);
 }
 
-/* Cahaya pendamping: mengikuti scroll, melompat ke lampu terdekat */
-.orb { position: absolute; top: 0; left: var(--bx); width: 0; height: 0; z-index: 3; pointer-events: none; transition: transform 0.3s ease-out; will-change: transform; }
-.orb-x { transition: transform 0.55s cubic-bezier(0.34, 1.3, 0.5, 1); }
+/* Jalur belok ke tengah di bawah (terlihat di HP, di desktop lebarnya 0) */
+.run { position: absolute; bottom: 0; left: var(--bx); width: calc(50% - var(--bx)); height: 2px; margin-bottom: -1px; background: var(--j-line); }
+.run-lit {
+  position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); transition: transform 0.6s ease;
+  background: var(--j-accent); box-shadow: 0 0 10px var(--j-accent);
+}
+.trail.end .run-lit { transform: scaleX(1); }
+
+.orb {
+  position: absolute; top: 0; left: var(--bx); width: 0; height: 0; z-index: 6; pointer-events: none;
+  transition: transform 0.3s ease-out; will-change: transform;
+}
+.orb-x { transition: transform 0.7s cubic-bezier(0.5, 0, 0.2, 1); }
 .orb i {
   position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff;
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent),
-    0 0 16px 5px color-mix(in srgb, var(--accent) 80%, transparent),
-    0 0 56px 16px color-mix(in srgb, var(--accent) 28%, transparent);
-  transition: box-shadow 0.4s;
+  box-shadow: 0 0 0 3px rgba(110, 231, 183, 0.3), 0 0 16px 5px rgba(110, 231, 183, 0.75), 0 0 56px 16px rgba(110, 231, 183, 0.25);
+  transition: transform 0.3s;
 }
-.orb.perch i {
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--lamp) 40%, transparent),
-    0 0 16px 5px color-mix(in srgb, var(--lamp) 85%, transparent),
-    0 0 56px 18px color-mix(in srgb, var(--lamp) 30%, transparent);
+.orb.near i { transform: scale(1.7); }
+
+/* Satu titik: awalnya hanya bulatan */
+.stop { position: relative; padding: 3.4rem 0 3rem; min-height: 12rem; }
+.node {
+  position: absolute; left: var(--bx); top: 4.8rem; width: 14px; height: 14px; margin: -7px 0 0 -7px; z-index: 3;
+  border-radius: 50%; background: #0a0e15; border: 2px solid #28324a;
+  transition: background 0.4s, border-color 0.4s, box-shadow 0.6s;
 }
-.orb i.hop { animation: hop 0.5s ease-out; }
-@keyframes hop {
-  0% { transform: scale(1); } 35% { transform: scale(1.7, 0.7); }
-  70% { transform: scale(0.85, 1.3); } 100% { transform: scale(1); }
+.stop.on .node {
+  background: #fff; border-color: var(--lamp);
+  box-shadow: 0 0 0 4px rgba(255, 212, 121, 0.15), 0 0 18px 4px var(--lamp);
 }
 
-/* Satu titik perjalanan */
-.stop { position: relative; padding-bottom: 3.2rem; }
-.stop:last-child { padding-bottom: 1.5rem; }
-
-/* Halo cahaya di sekitar lampu (muncul saat lampu menyala) */
-.stop::before {
-  content: ""; position: absolute; pointer-events: none;
-  left: calc(var(--bx) + var(--bl)); top: calc(0.6rem + var(--ls) / 2);
-  width: 22rem; height: 22rem; margin: -11rem 0 0 -11rem;
-  background: radial-gradient(circle, color-mix(in srgb, var(--lamp) 20%, transparent), transparent 65%);
-  opacity: 0; transition: opacity 0.9s ease;
+/* Cahaya di belakang card (z-index: 1), card di depan (z-index: 3) */
+.cw {
+  position: relative;
+  isolation: isolate;
+  margin-left: calc(var(--bx) + 2.4rem);
 }
-.stop.on::before { opacity: 1; }
-
-.branch { position: absolute; top: calc(0.6rem + var(--ls) / 2 - 1px); left: var(--bx); width: var(--bl); height: 2px; background: var(--j-line); }
-.branch::after {
-  content: ""; position: absolute; inset: 0; background: var(--lamp); box-shadow: 0 0 8px var(--lamp);
-  transform: scaleX(0); transform-origin: left; transition: transform 0.45s ease;
-}
-.stop.on .branch::after { transform: scaleX(1); }
-
-.lamp {
-  position: absolute; z-index: 2; top: 0.6rem;
-  left: calc(var(--bx) + var(--bl)); width: var(--ls); height: var(--ls); margin-left: calc(var(--ls) / -2);
-  display: grid; place-items: center; border-radius: 50%;
-  background: var(--j-bg); border: 1px solid var(--j-line);
-  transition: border-color 0.5s, box-shadow 0.5s;
-}
-.lamp svg {
-  width: 62%; height: 62%; fill: none; stroke: #3a4559; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
-  transition: stroke 0.5s, fill 0.5s, filter 0.5s;
-}
-.stop.on .lamp { border-color: color-mix(in srgb, var(--lamp) 60%, transparent); box-shadow: 0 0 18px 2px color-mix(in srgb, var(--lamp) 45%, transparent); }
-.stop.on .lamp svg { stroke: var(--lamp); fill: color-mix(in srgb, var(--lamp) 38%, transparent); filter: drop-shadow(0 0 5px var(--lamp)); }
-.stop.on .lamp::after {
-  content: ""; position: absolute; inset: -1px; border-radius: 50%; border: 2px solid var(--lamp);
-  pointer-events: none; animation: ring 0.9s ease-out 1 both;
-}
-@keyframes ring { from { opacity: 0.9; transform: scale(1); } to { opacity: 0; transform: scale(2.6); } }
-
 .stop-card {
-  position: relative; padding: 1rem 1.2rem; border: 1px solid transparent; border-radius: var(--radius);
-  margin-left: calc(var(--bx) + var(--bl) + var(--ls) / 2 + 1rem);
-  transition: opacity 0.7s ease, background 0.7s ease, border-color 0.7s ease;
+  position: relative;
+  z-index: 3;
+  padding: 1.15rem 1.35rem;
+  border: 1px solid rgba(255, 212, 121, 0.22);
+  border-radius: var(--radius);
+  background: rgba(11, 15, 23, 0.92);
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.85);
+  opacity: 0;
+  filter: blur(10px);
+  transform: translateY(14px) scale(0.94);
+  transition:
+    opacity 0.85s ease,
+    filter 0.85s ease,
+    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.85s ease,
+    border-color 0.85s ease;
 }
-.stop-card time { font-family: var(--mono); font-size: 0.8rem; color: var(--j-muted); transition: color 0.5s; }
-.stop-card h3 { font-size: 1.15rem; margin: 0.25rem 0 0.35rem; }
-.stop-card p { margin: 0; color: var(--j-muted); font-size: 0.95rem; }
-.stop.on .stop-card time { color: var(--lamp); }
+
+/* Kartu yang sudah terlewati meredup lembut seperti jejak memori */
 .stop.on .stop-card {
-  border-color: color-mix(in srgb, var(--lamp) 22%, var(--j-line));
-  background: color-mix(in srgb, var(--lamp) 4%, #0a0e15);
+  opacity: 0.66;
+  filter: none;
+  transform: translateY(0) scale(0.975);
+  border-color: rgba(255, 212, 121, 0.25);
+  box-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.9);
 }
-/* Gelap sebelum disinari — hanya bila JS berjalan, supaya tanpa JS tetap terbaca */
-.js .stop:not(.on) .stop-card { opacity: 0.35; }
 
-/* Layar lebar: garis di tengah, kartu selang-seling kiri/kanan */
+/* Kartu yang sedang aktif disinari cahaya: zoom mendekat & berpendar hangat */
+.stop.on.focus .stop-card {
+  opacity: 1;
+  transform: translateY(0) scale(1.035);
+  border-color: rgba(255, 212, 121, 0.5);
+  box-shadow:
+    0 -10px 36px -4px rgba(255, 212, 121, 0.3),
+    0 18px 42px -12px rgba(0, 0, 0, 0.95);
+}
+
+/* Saat sampai di akhir (Kontak), semua kartu menyala harmonis */
+.trail.end .stop.on .stop-card {
+  opacity: 0.92;
+  transform: translateY(0) scale(1);
+}
+
+.stop-card time { font: 0.8rem var(--mono); color: var(--lamp); }
+.stop-card h3 { margin: 0.25rem 0 0.35rem; font-size: 1.15rem; line-height: 1.25; color: var(--j-text); }
+.stop-card p { margin: 0; color: var(--j-muted); font-size: 0.95rem; }
+
+/* Lampu gantung: turun dari kegelapan, lalu menyala */
+.lampbox {
+  position: absolute; left: 50%; top: -3.6rem; width: 0; height: 0; z-index: 2;
+  opacity: 0; transform: translateY(-5rem);
+  transition: transform 1s cubic-bezier(0.2, 1.4, 0.35, 1), opacity 0.4s;
+}
+.stop.on .lampbox { opacity: 1; transform: none; }
+.cord {
+  position: absolute; left: -1px; bottom: 0; width: 2px; height: 5rem;
+  background: linear-gradient(to top, #556078, transparent);
+}
+.lamp-body { position: absolute; left: -28px; top: 0; width: 56px; transform-origin: 50% 0; }
+.stop.on .lamp-body { animation: swing 5s ease-in-out 1s infinite; }
+@keyframes swing { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+
+.lamp-svg { display: block; width: 100%; height: auto; overflow: visible; transition: filter 0.5s 0.55s; }
+.lamp-svg .sock { fill: #1a2230; }
+.lamp-svg .shade { fill: #0d121b; stroke: #2f3a4e; stroke-width: 2; transition: fill 0.5s 0.55s, stroke 0.5s 0.55s; }
+.lamp-svg .rim { stroke: #2f3a4e; stroke-width: 2; stroke-linecap: round; transition: stroke 0.5s 0.55s; }
+.lamp-svg .bulb { fill: #1a2230; }
+.lamp-svg .glow { fill: #fff3c4; opacity: 0; }
+.on .lamp-svg { filter: drop-shadow(0 0 6px rgba(255, 212, 121, 0.8)) drop-shadow(0 0 22px rgba(255, 212, 121, 0.45)); }
+.on .lamp-svg .shade { fill: rgba(255, 212, 121, 0.14); stroke: var(--lamp); }
+.on .lamp-svg .rim { stroke: var(--lamp); }
+.on .lamp-svg .glow { animation: flick 0.9s 0.5s both; }
+@keyframes flick {
+  0% { opacity: 0; } 10% { opacity: 0.9; } 18% { opacity: 0.15; }
+  30% { opacity: 1; } 42% { opacity: 0.4; } 55%, 100% { opacity: 1; }
+}
+
+/* Kerucut cahaya + kolam cahaya di belakang card */
+.cone {
+  position: absolute; left: 50%; top: -1rem; width: 28rem; height: 15rem; margin-left: -14rem;
+  z-index: 1; pointer-events: none;
+  clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%);
+  background: linear-gradient(to bottom, rgba(255, 212, 121, 0.42), rgba(255, 212, 121, 0));
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 28%, #000 72%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 28%, #000 72%, transparent);
+  opacity: 0; transition: opacity 0.8s 0.55s;
+}
+.pool {
+  position: absolute; left: 50%; top: 50%; width: 34rem; height: 20rem; margin: -10rem 0 0 -17rem;
+  z-index: 1; pointer-events: none;
+  background: radial-gradient(ellipse, rgba(255, 212, 121, 0.2), transparent 65%);
+  opacity: 0; transition: opacity 1s 0.6s;
+}
+.stop.on .cone, .stop.on .pool { opacity: 1; }
+
+/* Titik akhir */
+.endnode {
+  position: absolute; left: 50%; bottom: 0; width: 22px; height: 22px; margin: 0 0 -11px -11px; z-index: 6;
+  border-radius: 50%; background: #0a0e15; border: 2px solid #28324a; transition: all 0.5s;
+}
+.trail.end .endnode {
+  background: #fff; border-color: var(--lamp);
+  box-shadow: 0 0 0 6px rgba(255, 212, 121, 0.15), 0 0 30px 8px var(--lamp);
+}
+
+/* Layar lebar: garis di tengah, kartu selang-seling, zoom lebih terasa (0.84 -> 1.045) */
 @media (min-width: 760px) {
-  .journey { --bx: 50%; --bl: 3.5rem; --ls: 2rem; }
-  .stop:nth-child(even)::before, .stop:nth-child(even) .lamp { left: calc(var(--bx) - var(--bl)); }
-  .stop:nth-child(even) .branch { left: auto; right: calc(100% - var(--bx)); }
-  .stop:nth-child(even) .branch::after { transform-origin: right; }
-  .stop:nth-child(even) .stop-card {
-    margin-left: 0; text-align: right;
-    margin-right: calc((100% - var(--bx)) + var(--bl) + var(--ls) / 2 + 1rem);
-  }
+  .journey { --bx: 50%; --j-zoom-delta: 0.205; }
+  .cw { width: calc(50% - 3.2rem); }
+  .stop:nth-child(odd) .cw { margin-left: calc(50% + 3.2rem); }
+  .stop:nth-child(even) .cw { margin-left: 0; text-align: right; }
 }
 
-/* Reduced motion: semua lampu menyala, tanpa cahaya bergerak */
+/* =========================================================
+   KONTAK, DITERANGI LAMPU BESAR & FOOTER
+   ========================================================= */
+.contact {
+  position: relative;
+  overflow: hidden;
+  min-height: max(100vh, 58rem);
+  padding: 17rem 1rem 4rem;
+  text-align: center;
+  background: var(--j-bg);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.bigcord {
+  position: absolute; left: 50%; top: 0; width: 2px; height: 3rem; margin-left: -1px;
+  background: var(--j-line); transition: background 0.5s, box-shadow 0.5s;
+}
+.lit .bigcord { background: var(--lamp); box-shadow: 0 0 10px var(--lamp); }
+
+.biglamp {
+  position: absolute; left: 50%; top: 3rem; width: 13rem; margin-left: -6.5rem; z-index: 3;
+  opacity: 0; transform: translateY(-5rem);
+  transition: transform 1.2s cubic-bezier(0.2, 1.3, 0.35, 1), opacity 0.5s;
+  transform-origin: 50% 0;
+}
+.lit .biglamp { opacity: 1; transform: none; }
+.lit .biglamp .lamp-svg { filter: drop-shadow(0 0 10px rgba(255, 212, 121, 0.9)) drop-shadow(0 0 40px rgba(255, 212, 121, 0.55)); }
+.lit .biglamp .shade { fill: rgba(255, 212, 121, 0.16); stroke: var(--lamp); }
+.lit .biglamp .rim { stroke: var(--lamp); }
+.lit .biglamp .glow { animation: flick 1.2s 0.6s both; }
+
+.flood {
+  position: absolute; left: 50%; top: 11rem; width: min(1200px, 170vw); height: 46rem;
+  margin-left: calc(min(1200px, 170vw) / -2); pointer-events: none;
+  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+  background: linear-gradient(to bottom, rgba(255, 212, 121, 0.34), rgba(255, 212, 121, 0.08) 60%, rgba(255, 212, 121, 0) 95%);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 22%, #000 78%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 22%, #000 78%, transparent);
+  opacity: 0; transition: opacity 1.4s 0.8s;
+}
+.floodpool {
+  position: absolute; left: 50%; top: 22rem; width: min(900px, 150vw); height: 30rem;
+  margin: 0 0 0 calc(min(900px, 150vw) / -2); pointer-events: none;
+  background: radial-gradient(ellipse, rgba(255, 212, 121, 0.14), transparent 65%);
+  opacity: 0; transition: opacity 1.6s 1s;
+}
+.lit .flood, .lit .floodpool { opacity: 1; }
+
+.content {
+  position: relative; z-index: 2; opacity: 0; filter: blur(8px); transform: translateY(14px);
+  transition: opacity 1s 1.2s, filter 1s 1.2s, transform 1s 1.2s;
+}
+.lit .content { opacity: 1; filter: none; transform: none; }
+.content h2 { font-size: clamp(1.5rem, 3.5vw, 2rem); letter-spacing: -0.02em; }
+.content .lead { color: var(--j-muted); font-size: clamp(1.05rem, 2.2vw, 1.3rem); margin: 0.8rem auto 1.8rem; max-width: 34rem; }
+
+.btns { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; }
+.contact .btn { border-color: #263043; background: #0e131c; color: var(--j-text); }
+.contact .btn:hover { border-color: var(--j-accent); }
+.contact .btn.primary { background: var(--j-accent); color: #04120c; border-color: var(--j-accent); font-weight: 600; }
+
+.foot { margin-top: 6rem; color: #4a566b; font-size: 0.85rem; position: relative; z-index: 2; }
+.foot p { margin: 0; }
+
+/* =========================================================
+   FOKUS LENSA TEROWONGAN — bagian atas menjauh & kabur di belakang
+   ========================================================= */
+.nav,
+main > section:not(.journey):not(.contact) {
+  transform-origin: center bottom;
+  transition:
+    opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.1s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.js.in-tunnel .nav,
+html.js.in-tunnel main > section:not(.journey):not(.contact) {
+  opacity: 0;
+  filter: blur(18px);
+  transform: scale(0.88) translateY(36px);
+  pointer-events: none;
+}
+
 .trail.static .orb { display: none; }
 @media (prefers-reduced-motion: reduce) {
-  .stop.on .lamp::after, .orb i.hop { animation: none; }
-  .stop-card, .lamp, .lamp svg, .branch::after, .stop::before { transition: none; }
+  body::before, body::after,
+  .stop-card, .lampbox, .lamp-svg, .lamp-svg .shade, .lamp-svg .rim,
+  .cone, .pool, .node, .endnode, .run-lit, .bigcord, .biglamp, .flood, .floodpool, .content,
+  .nav, main > section:not(.journey):not(.contact), .journey-inner {
+    transition: none !important;
+    animation: none !important;
+    filter: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+  .stop.on .lamp-body { animation: none !important; }
+}
+
+/* =========================================================
+   SERTIFIKAT
+   ========================================================= */
+:root { --warn: #f59e0b; }
+:root[data-theme="light"] { --warn: #b45309; }
+
+.filters { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.2rem; }
+.filters:empty { display: none; }
+.chip {
+  font-family: var(--mono); font-size: 0.8rem;
+  padding: 0.35rem 0.85rem; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--card); color: var(--muted);
+  cursor: pointer; transition: border-color 0.2s, color 0.2s;
+}
+.chip:hover { border-color: var(--accent); color: var(--text); }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #04120c; font-weight: 600; }
+
+.certs { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.cert { display: flex; flex-direction: column; gap: 0.5rem; animation: pop 0.35s ease both; }
+.cert-head { display: flex; gap: 0.9rem; align-items: center; margin-bottom: 0.2rem; }
+.cert-logo {
+  flex: none; width: 44px; height: 44px; border-radius: 10px;
+  display: grid; place-items: center;
+  font-family: var(--mono); font-weight: 700; font-size: 0.9rem; color: var(--accent);
+  background: var(--bg-soft); border: 1px solid var(--border);
+}
+.cert h3 { margin: 0; font-size: 1.02rem; }
+.cert .issuer { margin: 0; font-size: 0.9rem; }
+.cert .meta { margin: 0; font-size: 0.82rem; color: var(--muted); }
+.cert .cid { font-family: var(--mono); }
+.cert .links { margin-top: auto; padding-top: 0.5rem; flex-wrap: wrap; }
+
+.status {
+  align-self: flex-start; margin-top: 0.2rem;
+  font-family: var(--mono); font-size: 0.74rem;
+  padding: 0.2rem 0.65rem; border-radius: 999px; border: 1px solid;
+}
+.status--valid { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.status--soon { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); background: color-mix(in srgb, var(--warn) 10%, transparent); }
+.status--expired { color: var(--muted); border-color: var(--border); background: var(--bg-soft); }
+.cert--expired { opacity: 0.78; }
+.cert--expired .links a.cred { color: var(--muted); }
+
+.empty { color: var(--muted); }
+@keyframes pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* =========================================================
+   LOADER (intro bertema matematika) — epicycle Fourier di <canvas>
+   ========================================================= */
+.loader { display: none; }
+.js .loader {
+  position: fixed; inset: 0; z-index: 200;
+  display: grid; place-items: center; overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 55%),
+    var(--bg);
+  transition: opacity 0.45s ease, visibility 0.45s;
+  /* Pengaman terakhir tanpa JS: loader menghilang sendiri setelah 9 detik */
+  animation: loader-failsafe 0.45s ease 9s forwards;
+}
+.js.no-intro .loader { display: none; }
+.loader.hide { opacity: 0; visibility: hidden; }
+@keyframes loader-failsafe { to { opacity: 0; visibility: hidden; pointer-events: none; } }
+
+/* Tanpa JS yang berjalan, konten tetap harus terlihat */
+.js .reveal:not(.in) { animation: reveal-failsafe 0.6s ease 9s forwards; }
+@keyframes reveal-failsafe { to { opacity: 1; transform: none; } }
+
+.loader-box { width: min(420px, 88vw); text-align: center; transition: transform 0.45s ease; }
+.loader.hide .loader-box { transform: scale(1.06); }
+.fourier { display: block; width: 100%; height: auto; aspect-ratio: 9 / 5; }
+
+.skip-loader {
+  position: absolute; right: 1rem; bottom: 1rem;
+  font-family: var(--mono); font-size: 0.8rem;
+  padding: 0.4rem 0.8rem; border-radius: 8px;
+  background: transparent; color: var(--muted);
+  border: 1px solid var(--border); cursor: pointer;
+}
+.skip-loader:hover { color: var(--text); border-color: var(--accent); }
+
+/* =========================================================
+   EFEK TEROWONGAN — bagian atas ditelan kegelapan (1x per sesi)
+   ========================================================= */
+body {
+  transition: background-color 0.9s ease;
+}
+
+.nav,
+main > section:not(.journey):not(.contact) {
+  transition:
+    opacity 0.9s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html.js.in-tunnel body {
+  background-color: #05070b;
+  background-image: none;
+}
+
+html.js.in-tunnel .nav,
+html.js.in-tunnel main > section:not(.journey):not(.contact) {
+  opacity: 0;
+  transform: translateY(24px) scale(0.985);
+  pointer-events: none;
+}
+
+html.js.in-tunnel .journey {
+  background: var(--j-bg);
 }
 
 /* =========================================================
@@ -369,7 +915,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 @keyframes pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 /* =========================================================
-   LOADER (intro bertema matematika) — murni CSS + SVG
+   LOADER (intro bertema matematika) — epicycle Fourier di <canvas>
    ========================================================= */
 .loader { display: none; }
 .js .loader {
@@ -379,36 +925,21 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
     radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 55%),
     var(--bg);
   transition: opacity 0.45s ease, visibility 0.45s;
+  /* Pengaman terakhir tanpa JS: loader menghilang sendiri setelah 9 detik */
+  animation: loader-failsafe 0.45s ease 9s forwards;
 }
 .js.no-intro .loader { display: none; }
 .loader.hide { opacity: 0; visibility: hidden; }
-/* Pengaman terakhir tanpa JS: loader menghilang sendiri setelah 9 detik */
-.js .loader { animation: loader-failsafe 0.45s ease 9s forwards; }
 @keyframes loader-failsafe { to { opacity: 0; visibility: hidden; pointer-events: none; } }
 
 /* Tanpa JS yang berjalan, konten tetap harus terlihat */
 .js .reveal:not(.in) { animation: reveal-failsafe 0.6s ease 9s forwards; }
 @keyframes reveal-failsafe { to { opacity: 1; transform: none; } }
-.intro-lock { overflow: hidden; }
 
-.loader-box { width: min(260px, 70vw); text-align: center; transition: transform 0.45s ease; }
-.loader.hide .loader-box { transform: scale(1.08); }
+.loader-box { width: min(420px, 88vw); text-align: center; transition: transform 0.45s ease; }
+.loader.hide .loader-box { transform: scale(1.06); }
+.fourier { display: block; width: 100%; height: auto; aspect-ratio: 9 / 5; }
 
-.spiro { width: 100%; height: auto; display: block; overflow: visible; transform-origin: 50% 50%; }
-.ghost { fill: none; stroke: var(--border); stroke-width: 1; }
-.curve {
-  fill: none; stroke: url(#lg); stroke-width: 1.7; stroke-linejoin: round;
-  stroke-dasharray: 1 2; stroke-dashoffset: 1;
-  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--accent) 55%, transparent));
-}
-.dot { fill: var(--accent); filter: drop-shadow(0 0 6px var(--accent)); transition: opacity 0.3s; }
-.loader.done .dot { opacity: 0; }
-
-.readout {
-  margin: 1.4rem 0 0; font-family: var(--mono); font-size: 0.85rem;
-  color: var(--muted); font-variant-numeric: tabular-nums;
-}
-.readout b { color: var(--text); font-weight: 600; }
 
 .skip-loader {
   position: absolute; right: 1rem; bottom: 1rem;
