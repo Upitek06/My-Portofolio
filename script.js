@@ -309,7 +309,7 @@ function initReveal() {
 /* ---------- Tahun footer otomatis ---------- */
 $("#year").textContent = new Date().getFullYear();
 
-/* ---------- Perjalanan, Kontak & Camera Dive Zoom ---------- */
+/* ---------- Perjalanan, Kontak & Camera Dive Zoom (60fps Mobile Optimized) ---------- */
 const LAMP_SVG =
   '<rect class="sock" x="35" y="2" width="10" height="9" rx="2"/>' +
   '<path class="shade" d="M8 44 C8 22 24 13 40 13 C56 13 72 22 72 44 Z"/>' +
@@ -319,11 +319,21 @@ const LAMP_SVG =
 
 function initJourney() {
   const journey = $("#perjalanan");
+  const journeyInner = $(".journey-inner", journey);
   const trail = $("#trail");
   const contact = $("#kontak");
-  if (!journey || !trail) return;
+  if (!journey || !journeyInner || !trail) return;
 
   document.querySelectorAll(".lamp-svg").forEach((s) => { s.innerHTML = LAMP_SVG; });
+
+  // Buat lapisan gelap & vinyet terpisah agar perubahan opacity tidak memicu recalc seluruh DOM
+  const backdrop = document.createElement("div");
+  backdrop.className = "tunnel-backdrop";
+  backdrop.setAttribute("aria-hidden", "true");
+  const vignette = document.createElement("div");
+  vignette.className = "tunnel-vignette";
+  vignette.setAttribute("aria-hidden", "true");
+  document.body.prepend(backdrop, vignette);
 
   const stops = [...trail.querySelectorAll(".stop")];
   const lit = $(".beam-lit", trail);
@@ -332,9 +342,8 @@ function initJourney() {
   const beam = $(".beam", trail);
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // Reduced motion: langsung terang semua, tanpa cahaya bergerak
   if (reduceMotion) {
-    root.style.setProperty("--tunnel-p", "1");
+    backdrop.style.opacity = "1";
     trail.classList.add("static", "end");
     stops.forEach((s) => s.classList.add("on"));
     if (contact) contact.classList.add("lit");
@@ -342,85 +351,119 @@ function initJourney() {
     return;
   }
 
-  let H = 0, lineX = 0, midX = 0, geo = [], ticking = false, tunnelOn = false, lastP = -1;
+  let H = 0, lineX = 0, midX = 0, geo = [], ticking = false, tunnelOn = false, lastWidth = 0;
+  let lastNear = false, lastEnd = false, lastActiveIdx = -2;
 
+  // Ukur posisi lokal (unscaled) agar zoom tidak menggeser titik lampu
   function measure() {
-    const tr = trail.getBoundingClientRect();
-    const b = beam.getBoundingClientRect();
-    H = tr.height;
-    lineX = b.left + b.width / 2 - tr.left;
-    midX = tr.width / 2;
+    H = trail.offsetHeight;
+    lineX = beam.offsetLeft;
+    midX = trail.offsetWidth / 2;
     geo = stops.map((s) => {
-      const r = $(".node", s).getBoundingClientRect();
-      return r.top + r.height / 2 - tr.top;
+      const node = $(".node", s);
+      return s.offsetTop + node.offsetTop + node.offsetHeight / 2;
     });
   }
 
   function update() {
     ticking = false;
+    const vh = document.documentElement.clientHeight;
 
-    // 1. Progres transisi warna & zoom seluas ~105% tinggi layar (smoothstep easing)
+    // 1. Progres transisi warna & efek zoom masuk lorong (smoothstep)
     const jTop = journey.getBoundingClientRect().top;
-    const startY = innerHeight * 1.15;
-    const endY = innerHeight * 0.10;
+    const startY = vh * 1.15;
+    const endY = vh * 0.08;
     const rawP = (startY - jTop) / (startY - endY);
     const clampedP = Math.min(Math.max(rawP, 0), 1);
-    const tunnelP = clampedP * clampedP * (3 - 2 * clampedP);
-    const roundedP = Math.round(tunnelP * 1000) / 1000;
+    const p = clampedP * clampedP * (3 - 2 * clampedP);
 
-    if (roundedP !== lastP) {
-      lastP = roundedP;
-      root.style.setProperty("--tunnel-p", String(roundedP));
-    }
+    const isDesktop = trail.offsetWidth >= 700;
+    const zoomDelta = isDesktop ? 0.195 : 0.165; // 0.85 -> 1.045 (desktop) / 1.015 (HP)
+    const scaleVal = 0.85 + p * zoomDelta;
+    const ty = (1 - p) * 44;
 
-    const activeTunnel = tunnelP > 0.32;
+    backdrop.style.opacity = p.toFixed(3);
+    journeyInner.style.opacity = (0.35 + p * 0.65).toFixed(3);
+    journeyInner.style.transform =
+      "translate3d(0," + ty.toFixed(1) + "px,0) scale(" + scaleVal.toFixed(4) + ")";
+
+    const activeTunnel = p > 0.35;
     if (activeTunnel !== tunnelOn) {
       tunnelOn = activeTunnel;
       root.classList.toggle("in-tunnel", tunnelOn);
     }
 
-    // 2. Jalur cahaya, lampu gantung & sorotan kartu aktif
+    // 2. Jalur cahaya & lampu gantung (dikompensasi terhadap skala zoom saat ini)
     const tr = trail.getBoundingClientRect();
-    const raw = innerHeight * 0.55 - tr.top;
+    const currentScale = tr.height / (H || 1);
+    const raw = (vh * 0.55 - tr.top) / (currentScale || 1);
     const y = Math.min(Math.max(raw, 0), H);
 
     lit.style.transform = "scaleY(" + (H ? y / H : 0).toFixed(4) + ")";
-    orb.style.transform = "translateY(" + y.toFixed(1) + "px)";
+    orb.style.transform = "translate3d(0," + y.toFixed(1) + "px,0)";
 
     let near = false;
     let activeIdx = -1;
 
     if (raw >= 0) {
-      geo.forEach((gy, i) => {
+      for (let i = 0; i < geo.length; i++) {
+        const gy = geo[i];
         if (y >= gy - 6) {
-          stops[i].classList.add("on");
+          if (!stops[i].classList.contains("on")) stops[i].classList.add("on");
           activeIdx = i;
         }
         if (Math.abs(y - gy) < 36) near = true;
-      });
+      }
     }
 
-    stops.forEach((s, i) => {
-      s.classList.toggle("focus", i === activeIdx && raw < H - 4);
-    });
-    orb.classList.toggle("near", near);
+    const isEnd = raw >= H - 4;
+    const focusIdx = isEnd ? -1 : activeIdx;
+    if (focusIdx !== lastActiveIdx) {
+      lastActiveIdx = focusIdx;
+      stops.forEach((s, i) => s.classList.toggle("focus", i === focusIdx));
+    }
 
-    if (raw >= H - 4) {
-      trail.classList.add("end");
-      if (contact) contact.classList.add("lit");
-      orbX.style.transform = "translateX(" + (midX - lineX).toFixed(1) + "px)";
-    } else {
-      orbX.style.transform = "translateX(0px)";
+    if (near !== lastNear) {
+      lastNear = near;
+      orb.classList.toggle("near", near);
+    }
+
+    if (isEnd !== lastEnd) {
+      lastEnd = isEnd;
+      trail.classList.toggle("end", isEnd);
+      if (contact) contact.classList.toggle("lit", isEnd);
+      orbX.style.transform = isEnd
+        ? "translate3d(" + (midX - lineX).toFixed(1) + "px,0,0)"
+        : "translate3d(0,0,0)";
     }
   }
 
-  const schedule = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
-  const remeasure = () => { measure(); update(); };
+  const schedule = () => {
+    if (!ticking) {
+      ticking = true;
+      requestAnimationFrame(update);
+    }
+  };
+
+  const remeasure = () => {
+    measure();
+    update();
+  };
 
   addEventListener("scroll", schedule, { passive: true });
-  addEventListener("resize", remeasure);
+  // Abaikan resize tinggi akibat address bar HP naik-turun
+  addEventListener("resize", () => {
+    const w = document.documentElement.clientWidth;
+    if (w !== lastWidth) {
+      lastWidth = w;
+      remeasure();
+    } else {
+      schedule();
+    }
+  });
   addEventListener("load", remeasure, { once: true });
-  if ("ResizeObserver" in window) new ResizeObserver(remeasure).observe(trail);
+
+  lastWidth = document.documentElement.clientWidth;
   remeasure();
 }
 
