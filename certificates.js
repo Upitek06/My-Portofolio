@@ -31,12 +31,12 @@ window.SERTIFIKAT_CONFIG = {
 window.SERTIFIKAT = [
   // ====== CONTOH — ganti atau hapus sebelum web dipublikasikan ======
   {
-    title: "Contoh — Sertifikat Bermasa Berlaku",
-    issuer: "Nama Penerbit",
+    title: "Web Penetration Testing",
+    issuer: "Cyber Academy",
     issued: "2026-06",
-    expires: "2029-06",
-    credentialId: "CONTOH-000001",
-    url: "https://example.com/verifikasi/contoh-1",
+    expires: "-",
+    credentialId: "BWH01106261113",
+    url: "https://www.cyberacademy.id/certificate/BWH01106261113",
     file: "",
   },
   {
