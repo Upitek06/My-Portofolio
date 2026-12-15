@@ -1,26 +1,18 @@
 const root = document.documentElement;
 const $ = (sel, ctx = document) => ctx.querySelector(sel);
-const t = document.getElementById("trail");root.classList.remove("intro-lock", "in-tunnel");
 
 // Pengaman: bila ada error JS apa pun, jangan sampai loader menutupi halaman selamanya
 addEventListener("error", () => {
   const l = document.getElementById("loader");
   if (l) l.remove();
-  root.classList.remove("intro-lock");
+  root.classList.remove("intro-lock", "in-tunnel");
   document.querySelectorAll(".reveal").forEach((n) => n.classList.add("in"));
   document.querySelectorAll(".stop").forEach((n) => n.classList.add("on"));
+  const t = document.getElementById("trail");
+  const k = document.getElementById("kontak");
+  if (t) t.classList.add("end");
+  if (k) k.classList.add("lit");
 });
-
-/* ---------- Tema: pilihan awal diatur skrip kecil di <head> ---------- */
-(function () {
-  const btn = $("#theme-toggle");
-  if (!root.dataset.theme) root.dataset.theme = "dark"; // cadangan
-  btn.addEventListener("click", () => {
-    const next = root.dataset.theme === "light" ? "dark" : "light";
-    root.dataset.theme = next;
-    try { localStorage.setItem("theme", next); } catch (e) {}
-  });
-})();
 
 /* ---------- Sertifikat: dirender dari certificates.js ---------- */
 (function () {
@@ -33,12 +25,10 @@ addEventListener("error", () => {
   const fmt = new Intl.DateTimeFormat("id-ID", { month: "short", year: "numeric" });
   const now = new Date();
 
-  // "2026-06" -> Date (tanggal 1 bulan itu); selain format itu -> null
   const toDate = (ym) => {
     const m = /^(\d{4})-(\d{2})$/.exec(ym || "");
     return m ? new Date(+m[1], +m[2] - 1, 1) : null;
   };
-  // Hanya izinkan link http(s); berkas hanya path relatif
   const safeHttp = (u) => {
     try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; }
     catch (e) { return null; }
@@ -47,7 +37,6 @@ addEventListener("error", () => {
     typeof f === "string" && f && !/^[a-z][a-z0-9+.-]*:/i.test(f) && !f.startsWith("//") && !f.includes("..")
       ? f : null;
 
-  // Berlaku sampai akhir bulan "expires", seperti LinkedIn
   function statusOf(c) {
     const exp = toDate(c.expires);
     if (!exp) return { key: "valid", label: "Tanpa masa berlaku" };
@@ -145,26 +134,22 @@ function runIntro(done) {
   const box = $("#loader");
   if (!box || root.classList.contains("no-intro")) return done();
 
-  const DUR = 1800;      // sampai semua lingkaran muncul dan gelombang penuh (ms)
-  const HOLD = 300;      // jeda setelah itu sebelum memudar
-  const FADE = 450;      // harus sama dengan transition di CSS
-  const MAX_WAIT = 6000; // jangan menahan pengunjung lebih dari ini
+  const DUR = 1800;
+  const HOLD = 300;
+  const FADE = 450;
+  const MAX_WAIT = 6000;
 
   const TAU = Math.PI * 2;
   const cv = $("#fourier"), c = cv.getContext("2d");
   const W = 360, H = 200;
-  // Resolusi kanvas mengikuti ukuran tampil (minimal 2x) supaya garis dan glow tajam, tidak buram
   const kx = (cv.getBoundingClientRect().width / W || 1) * Math.max(window.devicePixelRatio || 1, 2);
   cv.width = Math.round(W * kx); cv.height = Math.round(H * kx);
 
-  // Warna mengikuti tema aktif
   const css = getComputedStyle(root);
   const col = (v) => css.getPropertyValue(v).trim();
   const AC = col("--accent"), AC2 = col("--accent-2"), LINE = col("--border"), MUTED = col("--muted");
 
-  // Gelombang persegi = Σ (4/π)·sin(nx)/n untuk n ganjil. Tiap lingkaran (harmonik) muncul bertahap,
-  // sehingga gelombang yang awalnya sinus perlahan menajam menjadi persegi.
-  const ns = [1, 3, 5, 7], birth = [0, 0.4, 0.8, 1.2]; // detik kemunculan tiap lingkaran
+  const ns = [1, 3, 5, 7], birth = [0, 0.4, 0.8, 1.2];
   const R = H * 0.17, om = TAU * 0.7, cx = 80, cy = H / 2, wx0 = 172, wx1 = W - 10, K = 150, hStep = 0.012;
   const amp = (k, tt) => { const u = Math.min(Math.max((tt - birth[k]) / 0.3, 0), 1); return u * u * (3 - 2 * u); };
   const rad = (k, tt) => amp(k, tt) * (R * 4) / (Math.PI * ns[k]);
@@ -175,7 +160,6 @@ function runIntro(done) {
     c.clearRect(0, 0, W, H);
     c.lineWidth = 1;
 
-    // Rantai lingkaran
     let x = cx, y = cy;
     for (let k = 0; k < ns.length; k++) {
       const r = rad(k, t);
@@ -187,11 +171,9 @@ function runIntro(done) {
       x = nx; y = ny;
     }
 
-    // Garis putus-putus dari ujung rantai ke awal gelombang
     c.setLineDash([3, 4]); c.strokeStyle = AC2;
     c.beginPath(); c.moveTo(x, y); c.lineTo(wx0, y); c.stroke(); c.setLineDash([]);
 
-    // Gelombang: riwayat tinggi ujung rantai, bergulir ke kanan
     c.save();
     c.lineWidth = 2; c.lineJoin = "round"; c.strokeStyle = AC2; c.shadowColor = AC2; c.shadowBlur = 8;
     c.beginPath();
@@ -204,7 +186,6 @@ function runIntro(done) {
     c.stroke();
     c.restore();
 
-    // Ujung kanan gelombang memudar
     c.save();
     c.globalCompositeOperation = "destination-out";
     const g = c.createLinearGradient(wx1 - 90, 0, wx1 + 4, 0);
@@ -212,7 +193,6 @@ function runIntro(done) {
     c.fillStyle = g; c.fillRect(wx1 - 90, 0, 100, H);
     c.restore();
 
-    // Titik penanda
     c.save();
     c.fillStyle = AC; c.shadowColor = AC; c.shadowBlur = 8;
     c.beginPath(); c.arc(x, y, 3.5, 0, TAU); c.fill();
@@ -230,7 +210,7 @@ function runIntro(done) {
     try { sessionStorage.setItem("intro", "1"); } catch (e) {}
     box.classList.add("hide");
     root.classList.remove("intro-lock");
-    done(); // animasi hero mulai saat loader memudar
+    done();
     setTimeout(() => box.remove(), FADE + 50);
   }
 
@@ -250,13 +230,13 @@ function runIntro(done) {
       };
       waitLoad();
     }
-    requestAnimationFrame(frame); // gelombang tetap mengalir sampai loader memudar
+    requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 
   $("#skip-loader").addEventListener("click", end);
   addEventListener("keydown", (e) => { if (e.key === "Escape") end(); });
-  setTimeout(end, MAX_WAIT + DUR + 1000); // pengaman bila rAF tertahan (tab di latar)
+  setTimeout(end, MAX_WAIT + DUR + 1000);
 }
 
 /* ---------- Animasi muncul saat di-scroll (mulai setelah intro) ---------- */
@@ -271,14 +251,14 @@ function initReveal() {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
           entry.target.classList.add("in");
-          io.unobserve(entry.target); // sekali saja, hemat kerja browser
+          io.unobserve(entry.target);
         }
       });
     },
     { threshold: 0.12 }
   );
   items.forEach((n, i) => {
-    n.style.transitionDelay = (i % 4) * 60 + "ms"; // jeda kecil agar bergelombang
+    n.style.transitionDelay = (i % 4) * 60 + "ms";
     io.observe(n);
   });
 }
@@ -309,7 +289,7 @@ function initReveal() {
 /* ---------- Tahun footer otomatis ---------- */
 $("#year").textContent = new Date().getFullYear();
 
-/* ---------- Perjalanan, Kontak & Camera Dive Zoom (60fps Mobile Optimized) ---------- */
+/* ---------- Perjalanan, Kontak & Camera Dive Zoom (60fps Zero-Lag) ---------- */
 const LAMP_SVG =
   '<rect class="sock" x="35" y="2" width="10" height="9" rx="2"/>' +
   '<path class="shade" d="M8 44 C8 22 24 13 40 13 C56 13 72 22 72 44 Z"/>' +
@@ -326,7 +306,6 @@ function initJourney() {
 
   document.querySelectorAll(".lamp-svg").forEach((s) => { s.innerHTML = LAMP_SVG; });
 
-  // Buat lapisan gelap & vinyet terpisah agar perubahan opacity tidak memicu recalc seluruh DOM
   const backdrop = document.createElement("div");
   backdrop.className = "tunnel-backdrop";
   backdrop.setAttribute("aria-hidden", "true");
@@ -336,29 +315,30 @@ function initJourney() {
   document.body.prepend(backdrop, vignette);
 
   const stops = [...trail.querySelectorAll(".stop")];
-  const lit = $(".beam-lit", trail);
-  const orb = $(".orb", trail);
-  const orbX = $(".orb-x", trail);
   const beam = $(".beam", trail);
+  const lit = $(".beam-lit", trail);
+
+  const beamTip = document.createElement("span");
+  beamTip.className = "beam-tip";
+  beam.appendChild(beamTip);
+
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   if (reduceMotion) {
     backdrop.style.opacity = "1";
-    trail.classList.add("static", "end");
+    trail.classList.add("end");
     stops.forEach((s) => s.classList.add("on"));
     if (contact) contact.classList.add("lit");
     lit.style.transform = "scaleY(1)";
     return;
   }
 
-  let H = 0, lineX = 0, midX = 0, geo = [], ticking = false, tunnelOn = false, lastWidth = 0;
-  let lastNear = false, lastEnd = false, lastActiveIdx = -2;
+  let H = 0, geo = [], litFlags = stops.map(() => false);
+  let ticking = false, tunnelOn = false, lastWidth = 0;
+  let lastEnd = false, lastActiveIdx = -2, tipVisible = false;
 
-  // Ukur posisi lokal (unscaled) agar zoom tidak menggeser titik lampu
   function measure() {
     H = trail.offsetHeight;
-    lineX = beam.offsetLeft;
-    midX = trail.offsetWidth / 2;
     geo = stops.map((s) => {
       const node = $(".node", s);
       return s.offsetTop + node.offsetTop + node.offsetHeight / 2;
@@ -369,7 +349,7 @@ function initJourney() {
     ticking = false;
     const vh = document.documentElement.clientHeight;
 
-    // 1. Progres transisi warna & efek zoom masuk lorong (smoothstep)
+    // 1. Progres transisi gelap & efek zoom masuk lorong (smoothstep)
     const jTop = journey.getBoundingClientRect().top;
     const startY = vh * 1.15;
     const endY = vh * 0.08;
@@ -378,7 +358,7 @@ function initJourney() {
     const p = clampedP * clampedP * (3 - 2 * clampedP);
 
     const isDesktop = trail.offsetWidth >= 700;
-    const zoomDelta = isDesktop ? 0.195 : 0.165; // 0.85 -> 1.045 (desktop) / 1.015 (HP)
+    const zoomDelta = isDesktop ? 0.195 : 0.165;
     const scaleVal = 0.85 + p * zoomDelta;
     const ty = (1 - p) * 44;
 
@@ -393,26 +373,31 @@ function initJourney() {
       root.classList.toggle("in-tunnel", tunnelOn);
     }
 
-    // 2. Jalur cahaya & lampu gantung (dikompensasi terhadap skala zoom saat ini)
+    // 2. Garis lurus berujung tumpul & nyala lampu gantung
     const tr = trail.getBoundingClientRect();
     const currentScale = tr.height / (H || 1);
     const raw = (vh * 0.55 - tr.top) / (currentScale || 1);
     const y = Math.min(Math.max(raw, 0), H);
 
     lit.style.transform = "scaleY(" + (H ? y / H : 0).toFixed(4) + ")";
-    orb.style.transform = "translate3d(0," + y.toFixed(1) + "px,0)";
+    beamTip.style.transform = "translate3d(0," + y.toFixed(1) + "px,0)";
 
-    let near = false;
+    const showTip = raw > 0;
+    if (showTip !== tipVisible) {
+      tipVisible = showTip;
+      beamTip.style.opacity = showTip ? "1" : "0";
+    }
+
     let activeIdx = -1;
-
     if (raw >= 0) {
       for (let i = 0; i < geo.length; i++) {
-        const gy = geo[i];
-        if (y >= gy - 6) {
-          if (!stops[i].classList.contains("on")) stops[i].classList.add("on");
+        if (y >= geo[i] - 6) {
+          if (!litFlags[i]) {
+            litFlags[i] = true;
+            stops[i].classList.add("on");
+          }
           activeIdx = i;
         }
-        if (Math.abs(y - gy) < 36) near = true;
       }
     }
 
@@ -420,21 +405,15 @@ function initJourney() {
     const focusIdx = isEnd ? -1 : activeIdx;
     if (focusIdx !== lastActiveIdx) {
       lastActiveIdx = focusIdx;
-      stops.forEach((s, i) => s.classList.toggle("focus", i === focusIdx));
-    }
-
-    if (near !== lastNear) {
-      lastNear = near;
-      orb.classList.toggle("near", near);
+      for (let i = 0; i < stops.length; i++) {
+        stops[i].classList.toggle("focus", i === focusIdx);
+      }
     }
 
     if (isEnd !== lastEnd) {
       lastEnd = isEnd;
       trail.classList.toggle("end", isEnd);
       if (contact) contact.classList.toggle("lit", isEnd);
-      orbX.style.transform = isEnd
-        ? "translate3d(" + (midX - lineX).toFixed(1) + "px,0,0)"
-        : "translate3d(0,0,0)";
     }
   }
 
@@ -451,7 +430,6 @@ function initJourney() {
   };
 
   addEventListener("scroll", schedule, { passive: true });
-  // Abaikan resize tinggi akibat address bar HP naik-turun
   addEventListener("resize", () => {
     const w = document.documentElement.clientWidth;
     if (w !== lastWidth) {
