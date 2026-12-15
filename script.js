@@ -445,6 +445,44 @@ function initJourney() {
   remeasure();
 }
 
+/* ---------- Tombol Salin Kontak ---------- */
+(function () {
+  document.querySelectorAll(".copy-btn").forEach((btn) => {
+    let timer = null;
+    btn.addEventListener("click", () => {
+      const text = btn.dataset.copy;
+      if (!text) return;
+
+      const done = () => {
+        btn.textContent = "Tersalin ✓";
+        btn.classList.add("copied");
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          btn.textContent = "Salin";
+          btn.classList.remove("copied");
+        }, 1800);
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+      } else {
+        fallbackCopy(text, done);
+      }
+    });
+  });
+
+  function fallbackCopy(text, cb) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); cb(); } catch (e) {}
+    ta.remove();
+  }
+})();
+
 /* ---------- Mulai ---------- */
 runIntro(initReveal);
 initJourney();

@@ -461,6 +461,31 @@ main > :not(.journey, .contact) { max-width: var(--max); margin: 0 auto; padding
   will-change: transform, opacity;
 }
 
+/* Jalur belok horizontal ke tengah di HP agar menyambung ke kabel lampu kontak */
+.run {
+  position: absolute;
+  bottom: 0;
+  left: var(--bx);
+  width: calc(50% - var(--bx));
+  height: 3px;
+  margin-bottom: -1.5px;
+  border-radius: 999px;
+  background: var(--j-line);
+}
+.run-lit {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--j-accent);
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: transform;
+}
+.trail.end .run-lit {
+  transform: scaleX(1);
+}
+
 /* Satu titik perjalanan: diisolasi agar tidak memicu layout ulang */
 .stop {
   position: relative;
@@ -662,6 +687,7 @@ main > :not(.journey, .contact) { max-width: var(--max); margin: 0 auto; padding
 /* Layar lebar: garis di tengah, kartu selang-seling */
 @media (min-width: 760px) {
   .journey { --bx: 50%; }
+  .run { display: none; }
   .cw { width: calc(50% - 3.2rem); }
   .stop:nth-child(odd) .cw { margin-left: calc(50% + 3.2rem); }
   .stop:nth-child(even) .cw { margin-left: 0; text-align: right; }
@@ -671,6 +697,7 @@ main > :not(.journey, .contact) { max-width: var(--max); margin: 0 auto; padding
    KONTAK, DITERANGI LAMPU BESAR & FOOTER
    ========================================================= */
 .contact {
+  --cord-delay: 0.45s; /* di HP tunggu garis horizontal sampai ke tengah dulu */
   position: relative;
   overflow: hidden;
   min-height: max(100vh, 58rem);
@@ -681,22 +708,53 @@ main > :not(.journey, .contact) { max-width: var(--max); margin: 0 auto; padding
   flex-direction: column;
   justify-content: space-between;
 }
-.bigcord {
-  position: absolute; left: 50%; top: 0; width: 2px; height: 3rem; margin-left: -1px;
-  background: var(--j-line); transition: background-color 0.5s;
+@media (min-width: 760px) {
+  .contact { --cord-delay: 0s; }
 }
-.lit .bigcord { background: var(--lamp); }
+
+.bigcord {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 3px;
+  height: 3rem;
+  margin-left: -1.5px;
+  background: var(--j-line);
+}
+.bigcord-lit {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, var(--j-accent), var(--lamp));
+  transform-origin: top;
+  transform: scaleY(0);
+  transition: transform 0.35s ease-out var(--cord-delay);
+  will-change: transform;
+}
+.lit .bigcord-lit {
+  transform: scaleY(1);
+}
 
 .biglamp {
   position: absolute; left: 50%; top: 3rem; width: 13rem; margin-left: -6.5rem; z-index: 3;
   opacity: 0; transform: translate3d(0, -4.5rem, 0);
-  transition: transform 1s cubic-bezier(0.2, 1.3, 0.35, 1), opacity 0.45s;
+  transition:
+    transform 0.9s cubic-bezier(0.2, 1.3, 0.35, 1) calc(var(--cord-delay) + 0.25s),
+    opacity 0.4s ease calc(var(--cord-delay) + 0.25s);
   transform-origin: 50% 0;
 }
 .lit .biglamp { opacity: 1; transform: translate3d(0, 0, 0); }
-.lit .biglamp .shade { fill: rgba(255, 212, 121, 0.16); stroke: var(--lamp); }
-.lit .biglamp .rim { stroke: var(--lamp); }
-.lit .biglamp .glow { animation: flick 1s 0.45s both; }
+.lit .biglamp .shade {
+  fill: rgba(255, 212, 121, 0.16);
+  stroke: var(--lamp);
+  transition: fill 0.4s calc(var(--cord-delay) + 0.55s), stroke 0.4s calc(var(--cord-delay) + 0.55s);
+}
+.lit .biglamp .rim {
+  stroke: var(--lamp);
+  transition: stroke 0.4s calc(var(--cord-delay) + 0.55s);
+}
+.lit .biglamp .glow {
+  animation: flick 0.9s calc(var(--cord-delay) + 0.55s) both;
+}
 
 /* Kerucut sorot lampu besar keluar dari kap .biglamp */
 .flood {
@@ -716,7 +774,7 @@ main > :not(.journey, .contact) { max-width: var(--max); margin: 0 auto; padding
     rgba(255, 212, 121, 0) 100%
   );
   opacity: 0;
-  transition: opacity 1.1s 0.6s ease;
+  transition: opacity 0.9s calc(var(--cord-delay) + 0.7s) ease;
 }
 .floodpool {
   position: absolute;
@@ -728,20 +786,147 @@ main > :not(.journey, .contact) { max-width: var(--max); margin: 0 auto; padding
   pointer-events: none;
   background: radial-gradient(ellipse 55% 60% at 50% 45%, rgba(255, 212, 121, 0.12), transparent 72%);
   opacity: 0;
-  transition: opacity 1.2s 0.7s ease;
+  transition: opacity 1s calc(var(--cord-delay) + 0.75s) ease;
 }
 .lit .flood,
 .lit .floodpool { opacity: 1; }
 
 .content {
   position: relative; z-index: 2; opacity: 0; transform: translate3d(0, 16px, 0);
-  transition: opacity 0.9s 0.85s, transform 0.9s 0.85s;
+  transition:
+    opacity 0.85s calc(var(--cord-delay) + 0.9s),
+    transform 0.85s calc(var(--cord-delay) + 0.9s);
 }
 .lit .content { opacity: 1; transform: translate3d(0, 0, 0); }
 .content h2 { font-size: clamp(1.5rem, 3.5vw, 2rem); letter-spacing: -0.02em; }
 .content .lead { color: var(--j-muted); font-size: clamp(1.05rem, 2.2vw, 1.3rem); margin: 0.8rem auto 1.8rem; max-width: 34rem; }
 
-.btns { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; }
+/* Panel Informasi Kontak (satu kotak besar menyatu) */
+.contact-panel {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 4vw, 2.2rem);
+  border-radius: 16px;
+  background: rgba(18, 24, 34, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 -10px 40px -12px rgba(255, 212, 121, 0.14),
+    0 20px 48px -16px rgba(0, 0, 0, 0.9);
+  text-align: left;
+}
+
+.cp-title {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.8vw, 1.5rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--j-text);
+}
+
+.cp-line {
+  border: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.09);
+  margin: 1.25rem 0;
+}
+
+.cp-hint {
+  margin: 0 0 1.4rem;
+  font-size: 0.9rem;
+  font-style: italic;
+  color: var(--j-muted);
+}
+
+/* Daftar Kontak Vertikal dengan Lencana Bulat */
+.cp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-list li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.cp-badge {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #1e2736;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--j-accent-2);
+}
+.cp-badge svg {
+  width: 20px;
+  height: 20px;
+}
+
+.cp-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.cp-label {
+  font-size: 0.8rem;
+  color: var(--j-muted);
+}
+
+.cp-val {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--j-text);
+  overflow-wrap: anywhere;
+}
+a.cp-val:hover {
+  color: var(--lamp);
+  text-decoration: underline;
+}
+
+/* Subbagian Temukan Saya & Ikon Bulat */
+.cp-sub {
+  margin: 0 0 1rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--j-text);
+}
+
+.cp-socials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+}
+
+.cp-social-btn {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #1e2736;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--j-text);
+  transition: transform 0.18s ease, border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+.cp-social-btn svg {
+  width: 20px;
+  height: 20px;
+}
+.cp-social-btn:hover {
+  transform: translateY(-3px);
+  border-color: var(--lamp);
+  background: #253042;
+  color: var(--lamp);
+}
 .contact .btn { border-color: #263043; background: #0e131c; color: var(--j-text); }
 .contact .btn:hover { border-color: var(--j-accent); }
 .contact .btn.primary { background: var(--j-accent); color: #04120c; border-color: var(--j-accent); font-weight: 600; }
