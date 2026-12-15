@@ -37,7 +37,7 @@ window.SERTIFIKAT = [
     expires: "-",
     credentialId: "BWH01106261113",
     url: "https://www.cyberacademy.id/certificate/BWH01106261113",
-    file: "",
+    file: "pdf/CyberAcademyPenetration.pdf",
   },
   {
     title: "Contoh — Sertifikat Tanpa Kedaluwarsa",
